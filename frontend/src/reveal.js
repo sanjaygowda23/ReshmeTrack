@@ -1,6 +1,6 @@
 // Opening reveal, built on the logo: a filament winds a real cocoon, which shrinks into the golden cocoon of
 // the mark as the leaf grows around it; then that cocoon opens and the site appears through it.
-// index.html decides whether it plays (once per session, never for reduced motion, data saver or slow
+// index.html decides whether it plays (computers only, once per session, never for reduced motion, data saver or slow
 // networks) and paints the first frame. The site loads underneath throughout; nothing waits for this.
 import spriteUrl from './assets/reveal.webp';
 import { COCOON, LEAF, LOGO } from './logo';

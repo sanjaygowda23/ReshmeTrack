@@ -16,11 +16,12 @@
     .reveal-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 51; }
   </style>
   <script>
-    // Opening reveal: first visit of the session only, and never at the cost of motion comfort or mobile data.
+    // Opening reveal: computers only for now, first visit of the session only, and never at the cost of motion comfort or mobile data.
     (function () {
       try {
         var c = navigator.connection || {}, root = document.documentElement;
         if (sessionStorage.getItem('revealed') || location.hash || document.visibilityState === 'hidden'
+          || matchMedia('(max-width: 819px), (pointer: coarse)').matches // Phones and tablets: straight to the prices.
           || matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g|3g/.test(c.effectiveType || '')) return;
         sessionStorage.setItem('revealed', '1');
         root.classList.add('reveal');

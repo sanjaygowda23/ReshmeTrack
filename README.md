@@ -22,6 +22,9 @@ Open http://localhost:4731. API docs: http://127.0.0.1:8000/docs.
 
 Admin endpoints stay disabled until `ADMIN_KEY` is at least 16 characters and not a placeholder.
 
+### Try it on a phone
+With the backend running, run `npm run phone` in `frontend`, then open `http://<this computer's Wi-Fi address>:4732` on a phone on the same Wi-Fi (`ipconfig` shows the address). Anyone on that Wi-Fi can open it, so use a network you trust and stop it with Ctrl+C afterwards. Staff actions are blocked there.
+
 ## Tests
 ```powershell
 cd backend
@@ -53,6 +56,6 @@ Confirm CSB reuse permission and quantity units. Use a same-origin HTTPS reverse
 ## Frontend notes
 Kannada is the default language. Demo rows are never shown to farmers; a series with no real data says so. The 3D life cycle (`cocoonScene.js`, `lifecycle.js`) loads only when about to be seen, and falls back to `src/assets/stage-*.webp` for reduced motion, data saver, slow networks, low memory or no WebGL. `scripts/bake-*.js` regenerate its textures. After changing the scene, re-render the stills with `mountLifecycle(canvas, { still: true })` and `setPhase(0..4)`.
 
-Opening reveal (`reveal.js`, gated in `index.html`): 2 seconds, once per browser session, skipped by any tap, key or scroll, and off for reduced motion, data saver, slow networks and deep links. To see it again, close the tab or run `sessionStorage.clear()` and reload.
+Opening reveal (`reveal.js`, gated in `index.html`): computers only (phones and tablets are a later feature), 2 seconds, once per browser session, skipped by any tap, key or scroll, and off for reduced motion, data saver, slow networks and deep links. To see it again, close the tab or run `sessionStorage.clear()` and reload.
 
 Brand: `ReshmeTrack-logo-kit/` is the source. After changing it, run `node scripts/import-logo.mjs` in `frontend/`, which regenerates `src/logo.js`. App icons in `public/` come from `scripts/bake-icons.js`, because the kit's PNG icons have a white cocoon instead of gold.
