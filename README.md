@@ -4,6 +4,8 @@ Bilingual (English/Kannada) cocoon market dashboard for Ramanagara, Siddlaghatta
 ## Run (Windows PowerShell)
 Requires Python 3.11+ and Node 20+. Run from this folder.
 
+After the first setup below, just double-click `Start ReshmeTrack.bat`: it starts what is not running, waits for the CSB check and the backup, and opens the site. Close its two minimized windows to stop.
+
 Terminal 1:
 ```powershell
 cd backend
