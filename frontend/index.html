@@ -1,1 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#173d30"/><title>ReshmeTrack</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>
+<!doctype html>
+<html lang="kn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E5C3A" />
+  <meta name="description" content="Cocoon prices for Karnataka silk markets, in Kannada and English" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <title>ReshmeTrack</title>
+  <style>
+    .reveal::before { content: ''; position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle, #2a7049, #1e5c3a 55%, #143f28); }
+    .reveal-drawn::before { display: none; }
+    .reveal-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 51; }
+  </style>
+  <script>
+    // Opening reveal: first visit of the session only, and never at the cost of motion comfort or mobile data.
+    (function () {
+      try {
+        var c = navigator.connection || {}, root = document.documentElement;
+        if (sessionStorage.getItem('revealed') || location.hash || document.visibilityState === 'hidden'
+          || matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g|3g/.test(c.effectiveType || '')) return;
+        sessionStorage.setItem('revealed', '1');
+        root.classList.add('reveal');
+        // If the script has not taken over soon, show the site instead of making anyone wait.
+        setTimeout(function () { if (!root.classList.contains('reveal-drawn')) root.classList.remove('reveal'); }, 1500);
+      } catch (e) { /* Storage blocked: skip the reveal. */ }
+    })();
+  </script>
+</head>
+<body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+</html>

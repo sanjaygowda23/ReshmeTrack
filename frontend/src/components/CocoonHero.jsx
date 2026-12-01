@@ -5,6 +5,7 @@ import worm from '../assets/stage-1.webp';
 import spinning from '../assets/stage-2.webp';
 import cocoon from '../assets/stage-3.webp';
 import moth from '../assets/stage-4.webp';
+import { revealed } from '../reveal';
 
 const STILLS = [eggs, worm, spinning, cocoon, moth];
 const NAMES = ['eggs', 'worm', 'spinning', 'cocoon', 'moth'];
@@ -17,47 +18,51 @@ function prefersStill() {
   return reducedMotion() || c?.saveData || /2g|3g/.test(c?.effectiveType || '') || (navigator.deviceMemory || 8) <= 2;
 }
 
-export default function CocoonHero({ t }) {
-  const canvas = useRef(null), scene = useRef(null);
+export default function CocoonHero({ t, ready }) {
+  const root = useRef(null), canvas = useRef(null), scene = useRef(null);
   const [live, setLive] = useState(false), [stage, setStage] = useState(COCOON);
   const [playing, setPlaying] = useState(() => !reducedMotion() && !navigator.connection?.saveData);
 
   useEffect(() => {
-    if (prefersStill()) return;
-    let cancelled = false;
+    if (!ready || prefersStill()) return; // Prices first.
+    let cancelled = false, started = false;
     const start = async () => {
       try {
         const { mountLifecycle } = await import('../cocoonScene');
         if (cancelled) return;
-        const s = await mountLifecycle(canvas.current, { stage: COCOON, onLost: () => setLive(false), onRestored: () => setLive(true) });
-        if (cancelled) s.dispose(); else { scene.current = s; setLive(true); }
+        const s = await mountLifecycle(canvas.current, { stage: COCOON, onStage: setStage, onLost: () => setLive(false), onRestored: () => setLive(true) });
+        if (cancelled) s.dispose(); else { scene.current = s; setStage(COCOON); setLive(true); }
       } catch { /* No WebGL or failed download: the stills stay. */ }
     };
-    const timer = setTimeout(start, 300); // Let prices load first.
-    return () => { cancelled = true; clearTimeout(timer); scene.current?.dispose(); scene.current = null; };
-  }, []);
+    // Download only when it is about to be seen, and only once the prices are up and the browser is idle.
+    const observer = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || started) return;
+      started = true; observer.disconnect();
+      const idle = window.requestIdleCallback || (f => setTimeout(f, 400));
+      revealed.then(() => idle(() => { if (!cancelled) start(); }, { timeout: 2500 }));
+    }, { rootMargin: '120px' });
+    observer.observe(root.current);
+    return () => { cancelled = true; observer.disconnect(); scene.current?.dispose(); scene.current = null; };
+  }, [ready]);
 
-  useEffect(() => { scene.current?.setStage(stage); }, [stage, live]);
   useEffect(() => { scene.current?.setPlaying(playing); }, [playing, live]);
-  useEffect(() => {
-    if (!playing) return;
+  useEffect(() => { // Without 3D, step through the stills.
+    if (!playing || live) return;
     const timer = setTimeout(() => setStage(s => (s + 1) % 5), SECONDS * 1000);
     return () => clearTimeout(timer);
-  }, [playing, stage]);
+  }, [playing, stage, live]);
 
-  return <div className="lifecycle">
+  const pick = i => { setPlaying(false); if (live) scene.current.goTo(i); else setStage(i); };
+  return <section className="journey" ref={root} aria-label={t.journey}>
+    <div className="journey-title"><h2>{t.journey}</h2><p>{t.journeySub}</p></div>
     <div className={'cocoon-stage' + (live ? ' live' : '')} aria-hidden="true">
-      <img key={stage} src={STILLS[stage]} alt="" />
+      <img key={stage} src={STILLS[stage]} width="960" height="640" alt="" />
       <canvas ref={canvas} />
     </div>
-    <div className="lifecycle-bar">
-      <div className="lifecycle-name" key={stage}><small>{stage + 1} / 5</small>{t['life_' + NAMES[stage]]}</div>
-      <div className="lifecycle-steps" role="group" aria-label={t.lifecycle}>
-        {NAMES.map((n, i) => <button key={n} aria-label={t['life_' + n]} aria-current={i === stage ? 'step' : undefined}
-          onClick={() => { setStage(i); setPlaying(false); }}><i /></button>)}
-        <button className="lifecycle-play" aria-label={playing ? t.pause : t.play} onClick={() => setPlaying(p => !p)}>
-          {playing ? <Pause size={14} /> : <Play size={14} />}</button>
-      </div>
+    <div className="steps">
+      {NAMES.map((n, i) => <button key={n} aria-current={i === stage ? 'step' : undefined} onClick={() => pick(i)}>{t['life_' + n]}</button>)}
+      <button className="play" aria-label={playing ? t.pause : t.play} onClick={() => setPlaying(p => !p)}>
+        {playing ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}</button>
     </div>
-  </div>;
+  </section>;
 }

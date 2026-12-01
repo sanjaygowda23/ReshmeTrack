@@ -171,3 +171,39 @@ def test_scrape_status(client, monkeypatch):
     monkeypatch.setattr(scraper, 'fetch', down)
     assert scraper.scrape()['status'] == 'failed'
     assert client.get('/api/v1/status').json()['status'] == 'failed'
+
+
+def scrape_with(monkeypatch, bulletin, prices):
+    def fetch(url):
+        page = prices if url == scraper.PRICES_URL else bulletin
+        if page is None:
+            raise RuntimeError('down')
+        return page
+    monkeypatch.setattr(scraper, 'fetch', fetch)
+    return scraper.scrape()
+
+
+def test_bad_row_covered_by_other_page_is_not_a_gap(client, monkeypatch):
+    # Ramanagara CB: an impossible minimum in the bulletin, but valid and newer on the prices page.
+    bad = fixture('csb_bulletin.html').replace('566', '5660')
+    r = scrape_with(monkeypatch, bad, fixture('csb_prices.html'))
+    assert r['status'] == 'success' and len(r['errors']) == 1 and 'Ramanagara/CB 2026-11-29' in r['errors'][0]
+    assert client.get('/api/v1/status').json()['status'] == 'success'
+
+
+def test_bad_row_without_cover_is_partial(client, monkeypatch):
+    # Kolar BV appears only in the bulletin.
+    r = scrape_with(monkeypatch, fixture('csb_bulletin.html').replace('999', '10'), fixture('csb_prices.html'))
+    assert r['status'] == 'partial' and len(r['errors']) == 1
+
+
+def test_older_row_does_not_cover_a_newer_rejection(client, monkeypatch):
+    # The prices page is newer (30 Nov) and broken; the bulletin's 29 Nov row cannot stand in for it.
+    r = scrape_with(monkeypatch, fixture('csb_bulletin.html'), fixture('csb_prices.html').replace('813', '8'))
+    assert r['status'] == 'partial'
+
+
+def test_page_down_or_undated_row_is_partial(client, monkeypatch):
+    assert scrape_with(monkeypatch, None, fixture('csb_prices.html'))['status'] == 'partial'
+    undated = fixture('csb_prices.html').replace('30-11-2026', 'soon', 1)
+    assert scrape_with(monkeypatch, fixture('csb_bulletin.html'), undated)['status'] == 'partial'

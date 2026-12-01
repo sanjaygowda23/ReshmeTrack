@@ -18,7 +18,7 @@ cd frontend
 npm ci
 npm run dev
 ```
-Open http://localhost:5173. API docs: http://127.0.0.1:8000/docs.
+Open http://localhost:4731. API docs: http://127.0.0.1:8000/docs.
 
 Admin endpoints stay disabled until `ADMIN_KEY` is at least 16 characters and not a placeholder.
 
@@ -49,3 +49,10 @@ Parser tests use tables saved from the real CSB pages on 2026-12-01.
 
 ## Before public deployment
 Confirm CSB reuse permission and quantity units. Use a same-origin HTTPS reverse proxy with rate limiting: the built-in limit is per process and sees the proxy's IP unless uvicorn's proxy headers are configured. Run a single worker, since the scheduler is in-process. Add backups, monitoring, and admin accounts with audit logs. Have Kannada speakers review the copy, and test on low-end Android.
+
+## Frontend notes
+Kannada is the default language. Demo rows are never shown to farmers; a series with no real data says so. The 3D life cycle (`cocoonScene.js`, `lifecycle.js`) loads only when about to be seen, and falls back to `src/assets/stage-*.webp` for reduced motion, data saver, slow networks, low memory or no WebGL. `scripts/bake-*.js` regenerate its textures. After changing the scene, re-render the stills with `mountLifecycle(canvas, { still: true })` and `setPhase(0..4)`.
+
+Opening reveal (`reveal.js`, gated in `index.html`): 2 seconds, once per browser session, skipped by any tap, key or scroll, and off for reduced motion, data saver, slow networks and deep links. To see it again, close the tab or run `sessionStorage.clear()` and reload.
+
+Brand: `ReshmeTrack-logo-kit/` is the source. After changing it, run `node scripts/import-logo.mjs` in `frontend/`, which regenerates `src/logo.js`. App icons in `public/` come from `scripts/bake-icons.js`, because the kit's PNG icons have a white cocoon instead of gold.

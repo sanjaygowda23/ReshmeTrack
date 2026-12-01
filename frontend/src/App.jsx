@@ -1,87 +1,103 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { ArrowUpRight, ChartNoAxesCombined, Leaf, RefreshCw } from 'lucide-react';
-import { MARKETS, api } from './api';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Bell, Calculator, IndianRupee, RefreshCw, Share2, Store } from 'lucide-react';
+import { MARKETS, MARKET_KEYS, VARIETIES, api, money, realRate, shortDate } from './api';
 import { dict } from './i18n';
 import Admin from './components/Admin';
 import Alerts from './components/Alerts';
 import CocoonHero from './components/CocoonHero';
 import Earnings from './components/Earnings';
-import { MarketSelect } from './components/Fields';
-import { CompareTable, RateCard } from './components/Rates';
+import { Choice, MarketChoice } from './components/Fields';
+import { Logo, Symbol } from './components/Logo';
+import { Markets, PriceCard } from './components/Rates';
 
 const PriceChart = lazy(() => import('./components/PriceChart')); // Keeps Recharts out of the initial load.
+const TABS = [['prices', 'tabPrice', IndianRupee], ['earnings', 'tabCalc', Calculator], ['markets', 'tabCompare', Store], ['alerts', 'tabAlert', Bell]];
 
-function ScrapeStatus({ t, scrape }) {
-  if (!scrape?.attempted_at) return null;
-  const when = new Date(scrape.attempted_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
-  const note = { failed: t.fetchfail, partial: t.fetchpartial }[scrape.status];
-  return <p className={note ? 'warning' : 'checked'}><small>{t.updated}: {when}</small> {note}</p>;
+const params = new URLSearchParams(location.search);
+const firstMarket = () => [params.get('market'), localStorage.getItem('market')].find(m => MARKETS.includes(m)) || MARKETS[0];
+
+function Trend({ t, lang, history, days, onDays }) {
+  const box = useRef(null), [near, setNear] = useState(false);
+  useEffect(() => { // Load the chart library only when the farmer scrolls near it.
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: '300px' });
+    o.observe(box.current);
+    return () => o.disconnect();
+  }, []);
+  return <section className="block" id="trend"><h2>{t.trend}</h2>
+    <Choice label={t.trend} className="three" options={[7, 30, 90].map(n => [n, `${n} ${t.days}`])} value={days} onChange={onDays} />
+    <div className="chart" ref={box} role="img" aria-label={`${t.chartAlt}: ${history.map(r => `${shortDate(r.auction_date, lang)} ${t[r.variety]} ${money(r.avg_price)}`).join(', ')}`}>
+      {!history.length ? <p className="hint">{t.nodata}</p> : near && <Suspense fallback={<p>{t.loading}</p>}><PriceChart t={t} lang={lang} history={history} /></Suspense>}
+    </div>
+  </section>;
 }
 
 export default function App() {
-  const [lang, setLang] = useState(localStorage.getItem('lang') === 'kn' ? 'kn' : 'en');
-  const [market, setMarket] = useState(MARKETS[0]), [days, setDays] = useState(30);
-  const [rates, setRates] = useState([]), [history, setHistory] = useState([]);
-  const [compare, setCompare] = useState(false), [others, setOthers] = useState([]);
-  const [scrape, setScrape] = useState(null), [busy, setBusy] = useState(true), [err, setErr] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const t = dict[lang], reload = () => setRefresh(x => x + 1);
+  const [lang, setLang] = useState(localStorage.getItem('lang') === 'en' ? 'en' : 'kn'); // Kannada first.
+  const [market, setMarket] = useState(firstMarket), [variety, setVariety] = useState('BV');
+  const [days, setDays] = useState(30), [all, setAll] = useState(null), [history, setHistory] = useState([]);
+  const [scrape, setScrape] = useState(null), [busy, setBusy] = useState(true), [err, setErr] = useState(false), [refresh, setRefresh] = useState(0);
+  const t = dict[lang], reload = () => setRefresh(x => x + 1), name = t[MARKET_KEYS[market]], data = all?.[market];
 
-  useEffect(() => { document.documentElement.lang = lang; localStorage.setItem('lang', lang); }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; localStorage.setItem('lang', lang); document.title = `${t.todayPrice} · ${lang === 'kn' ? 'ರೇಷ್ಮೆ ಟ್ರ್ಯಾಕ್' : 'ReshmeTrack'}`; }, [lang, t]);
+  useEffect(() => {
+    localStorage.setItem('market', market);
+    const url = new URL(location.href);
+    url.searchParams.set('market', market); window.history.replaceState(null, '', url);
+  }, [market]);
   useEffect(() => {
     let active = true;
-    setBusy(true); setErr(false);
-    Promise.all([
-      api(`rates/latest?market=${market}`), api(`rates/history?market=${market}&days=${days}`),
-      compare ? Promise.all(MARKETS.map(m => api('rates/latest?market=' + m))) : [],
-      api('status'),
-    ]).then(([a, b, c, s]) => { if (active) { setRates(a.rates); setHistory(b); setOthers(c); setScrape(s); } })
-      .catch(() => { if (active) { setErr(true); setRates([]); setHistory([]); setOthers([]); } })
-      .finally(() => { if (active) setBusy(false); });
+    setBusy(true);
+    // All markets at once: switching market is then instant.
+    Promise.all([Promise.all(MARKETS.map(m => api('rates/latest?market=' + m))), api('status')])
+      .then(([list, s]) => { if (active) { setAll(Object.fromEntries(MARKETS.map((m, i) => [m, list[i]]))); setScrape(s); setErr(false); } })
+      .catch(() => { if (active) setErr(true); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [market, days, compare, refresh]);
+  }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    setHistory([]);
+    api(`rates/history?market=${market}&days=${days}`).then(h => { if (active) setHistory(h.filter(r => r.source !== 'demo')); }).catch(() => {});
+    return () => { active = false; };
+  }, [market, days, refresh]);
+
+  const lines = VARIETIES.map(v => [v, realRate(data, v)]).filter(([, r]) => r);
+  const message = [`${name} · ${t.todayPrice}`, ...lines.map(([v, r]) => `${t[v]} (${v}): ${money(r.avg_price)} ${t.per} (${money(r.min_price)} – ${money(r.max_price)}), ${t.auctionOn} ${shortDate(r.auction_date, lang)}`)].join('\n');
 
   return <>
+    <a className="skip" href="#prices">{t.skip}</a>
     <header>
-      <a className="brand" href="#"><Leaf size={25} /><span>ReshmeTrack<small>ರೇಷ್ಮೆ ಟ್ರ್ಯಾಕ್</small></span></a>
-      <button className="lang" onClick={() => setLang(lang === 'en' ? 'kn' : 'en')}>{lang === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
+      <a className="brand" href="#prices" translate="no"><Logo lang={lang} /></a>
+      <button className="lang" lang={lang === 'en' ? 'kn' : 'en'} onClick={() => setLang(lang === 'en' ? 'kn' : 'en')}>{lang === 'en' ? 'ಕನ್ನಡ' : 'English'}</button>
     </header>
     <main>
-      <section className="hero">
-        <div>
-          <div className="eyebrow">{t.tag}</div><h1>{t.hero}</h1><p>{t.sub}</p>
-          <a href="#rates" className="cta">{t.rates} <ArrowUpRight size={18} /></a>
-        </div>
-        <CocoonHero t={t} />
-      </section>
-
-      <section id="rates">
-        <div className="sectionhead"><h2>{t.rates}</h2><div className="controls">
-          <MarketSelect t={t} value={market} onChange={setMarket} />
-          <button aria-label={t.refresh} onClick={reload}><RefreshCw size={18} /></button>
-        </div></div>
-        <ScrapeStatus t={t} scrape={scrape} />
-        {!busy && rates.some(r => r.source === 'demo') && <div className="warning">{t.demo}</div>}
-        {busy ? <p>{t.loading}</p> : err ? <p role="alert">{t.error}</p>
-          : <div className="cards">{rates.map(r => <RateCard key={r.variety} t={t} rate={r} />)}</div>}
-        <label className="check"><input type="checkbox" checked={compare} onChange={e => setCompare(e.target.checked)} />{t.compare}</label>
-        {compare && others.length > 0 && <CompareTable t={t} data={others} />}
-      </section>
-
-      <section className="panel">
-        <div className="sectionhead"><h2><ChartNoAxesCombined />{t.trend}</h2><div className="segments">
-          {[7, 30, 90].map(n => <button key={n} aria-pressed={days === n} className={days === n ? 'active' : ''} onClick={() => setDays(n)}>{n} {t.days}</button>)}
-        </div></div>
-        <div className="chart">{history.length
-          ? <Suspense fallback={t.loading}><PriceChart t={t} history={history} /></Suspense> : t.empty}</div>
-      </section>
-
-      <div className="cards">
-        <Earnings t={t} market={market} rates={rates} loading={busy} />
+      <div className="top">
+        <section className="prices" id="prices">
+          <h1>{t.todayPrice}<span>{name}</span></h1>
+          <MarketChoice t={t} value={market} onChange={setMarket} className="market" />
+          {err && <div className="notice" role="alert">{t.error} <button onClick={reload}>{t.retry}</button></div>}
+          {scrape && { failed: t.fetchfail, partial: t.fetchpartial }[scrape.status] && <p className="notice">{{ failed: t.fetchfail, partial: t.fetchpartial }[scrape.status]}</p>}
+          <div className="pair" aria-live="polite" aria-busy={busy}>
+            {data ? VARIETIES.map(v => <PriceCard key={v} t={t} lang={lang} data={data} variety={v} />)
+              : busy && VARIETIES.map(v => <div key={v} className="price skeleton"><Symbol />{t.loading}</div>)}
+          </div>
+          <div className="actions">
+            {lines.length > 0 && <a className="whatsapp" href={'https://wa.me/?text=' + encodeURIComponent(message)} target="_blank" rel="noreferrer"><Share2 size={20} aria-hidden="true" />{t.share}</a>}
+            <button onClick={reload} disabled={busy}><RefreshCw size={20} aria-hidden="true" />{t.refresh}</button>
+          </div>
+        </section>
+        <CocoonHero t={t} ready={!!all || err} />
+      </div>
+      {all && <div className="two">
+        <Earnings t={t} market={market} data={data} variety={variety} onVariety={setVariety} />
+        <Markets t={t} lang={lang} all={all} market={market} onMarket={setMarket} variety={variety} onVariety={setVariety} />
+      </div>}
+      <div className="two">
+        <Trend t={t} lang={lang} history={history} days={days} onDays={setDays} />
         <Alerts t={t} market={market} />
       </div>
       <Admin t={t} market={market} onChange={reload} />
-      <footer>{t.footer}</footer>
+      <footer><Logo lang={lang} /><p>{t.footer}</p></footer>
     </main>
+    <nav className="tabs" aria-label="ReshmeTrack">{TABS.map(([id, label, Icon]) => <a key={id} href={'#' + id}><Icon size={22} aria-hidden="true" />{t[label]}</a>)}</nav>
   </>;
 }

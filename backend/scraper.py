@@ -10,6 +10,7 @@ from datetime import datetime
 
 import httpx
 from bs4 import BeautifulSoup
+from pydantic import ValidationError
 
 import config
 import store
@@ -54,6 +55,21 @@ def parse_date(s):
     raise ValueError(f'Unrecognized date {s[:20]!r}')
 
 
+class RowIssue(str):
+    """A rejected row. It knows which auction it was, so another page's valid row can cover it."""
+    def __new__(cls, market, variety, day, error):
+        if isinstance(error, ValidationError):
+            error = error.errors()[0]['msg']
+        self = super().__new__(cls, f'{market}/{variety} {day or "(no date)"}: {str(error)[:120]}')
+        self.market, self.variety, self.day = market, variety, day
+        return self
+
+    def covered(self, rows):
+        """Covered by a valid row for the same market and variety, at least as recent as the rejected one."""
+        return self.day is not None and any(
+            r.market == self.market and r.variety == self.variety and r.auction_date >= self.day for r in rows)
+
+
 def parse_prices(html):
     """Outer S.No/Goods/Description table, with one price table nested per product."""
     rows, issues = [], []
@@ -73,15 +89,17 @@ def parse_prices(html):
             market = MARKET.get(norm(d.get('market', '')))
             if not market:
                 continue  # A market this app does not cover.
+            day = None
             try:
+                day = parse_date(d.get('date', ''))
                 if len(values) != len(head):
                     raise ValueError('wrong column count')
                 qty = d.get('quantity', '')
-                rows.append(Rate(auction_date=parse_date(d['date']), market=market, variety=variety,
+                rows.append(Rate(auction_date=day, market=market, variety=variety,
                                  min_price=number(d['min']), avg_price=number(d['average']), max_price=number(d['max']),
                                  arrival_mt=number(qty) if config.CSB_QUANTITY_IS_MT and qty not in ('', '-') else None))
             except ValueError as e:
-                issues.append(f'{market}/{variety}: {str(e)[:120]}')
+                issues.append(RowIssue(market, variety, day, e))
     return rows, issues
 
 
@@ -117,7 +135,7 @@ def parse_bulletin(html):
                     rows.append(Rate(auction_date=day, market=market, variety=variety, min_price=number(lo),
                                      avg_price=number(avg), max_price=number(hi)))
                 except ValueError as e:
-                    issues.append(f'{market}/{variety}: {str(e)[:120]}')
+                    issues.append(RowIssue(market, variety, day, e))
     return rows, issues
 
 
@@ -141,7 +159,7 @@ def scrape():
     if not _lock.acquire(blocking=False):
         return {'status': 'busy', 'records': 0, 'errors': []}
     try:
-        errors, records = [], 0
+        errors, accepted, rejected, unresolved = [], [], [], False
         for url, parse in SOURCES:
             try:
                 rows, issues = parse(fetch(url))
@@ -150,13 +168,21 @@ def scrape():
                 with store.db() as c:
                     for r in rows:
                         store.save(c, r, 'csb', url)
-                records += len(rows)
-                errors += [f'{url}: {i}' for i in issues]
+                accepted += rows
+                for i in issues:
+                    errors.append(f'{url}: {i}')
+                    if isinstance(i, RowIssue):
+                        rejected.append(i)
+                    else:
+                        unresolved = True
             except Exception as e:
                 log.warning('Scrape of %s failed', url, exc_info=True)
                 errors.append(f'{url}: {type(e).__name__}: {str(e)[:180]}')
-        status = ('partial' if errors else 'success') if records else 'failed'
+                unresolved = True
+        # A bad row on one page is not a gap when the other page has that price. It is still logged for staff.
+        missing = unresolved or any(not i.covered(accepted) for i in rejected)
+        status = ('partial' if missing else 'success') if accepted else 'failed'
         store.log_scrape(status, '; '.join(errors))
-        return {'status': status, 'records': records, 'errors': errors}
+        return {'status': status, 'records': len(accepted), 'errors': errors}
     finally:
         _lock.release()

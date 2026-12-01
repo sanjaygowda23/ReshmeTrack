@@ -16,7 +16,7 @@ PLACEHOLDER_KEYS = {'replace-with-a-long-random-secret'}
 ENABLE_SCHEDULER = os.getenv('ENABLE_SCHEDULER', 'true').lower() == 'true'
 # CSB publishes quantities without a unit. Only enable once the unit is confirmed as MT.
 CSB_QUANTITY_IS_MT = os.getenv('CSB_QUANTITY_IS_MT', 'false').lower() == 'true'
-CORS_ORIGINS = [o.strip() for o in os.getenv('CORS_ORIGINS', 'http://localhost:5173').split(',') if o.strip()]
+CORS_ORIGINS = [o.strip() for o in os.getenv('CORS_ORIGINS', 'http://localhost:4731').split(',') if o.strip()]
 ALERT_TTL_DAYS = 90
 ALERT_MAX_TOTAL = 10_000
 ALERTS_PER_HOUR = 10
