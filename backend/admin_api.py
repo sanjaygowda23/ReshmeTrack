@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 
+import archive
 import auth
 import store
 from models import Market, Rate, RateEdit, Variety
@@ -218,6 +219,16 @@ def remove_alert(id: int = Path(ge=1, le=2 ** 63 - 1), u=Depends(super_admin)):
 @router.get('/history')
 def history(before: int = Query(2 ** 62, ge=1, le=2 ** 62), u=Depends(needs('history'))):
     return store.price_history(before)
+
+
+@router.get('/records')
+def records(u=Depends(needs('history'))):
+    return archive.report()
+
+
+@router.get('/records/csb')
+def csb_records(before: int = Query(2 ** 62, ge=1, le=2 ** 62), u=Depends(needs('history'))):
+    return archive.records(before)
 
 
 @router.get('/events')

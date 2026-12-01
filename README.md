@@ -52,12 +52,15 @@ cd backend
 Parser tests use tables saved from the real CSB pages on 2026-12-01.
 
 ## Data
-- **Sources:** the CSB [Karnataka bulletin](https://csb.gov.in/statistics/silk-bulletin/reeling-cocoons-prices) (Rs/kg) and [silk prices](https://csb.gov.in/Statistics/silk-prices) page, read at startup and at 14:30 and 18:30 IST. Both show only their current figures, so history accumulates while the app runs.
+- **Sources:** the CSB [Karnataka bulletin](https://csb.gov.in/statistics/silk-bulletin/reeling-cocoons-prices) (Rs/kg) and [silk prices](https://csb.gov.in/Statistics/silk-prices) page, read at startup and every two hours from 8:30 to 22:30 IST. Both show only their current figures, so history accumulates while the app runs; a check missed during sleep runs on waking.
 - **Units:** the silk prices page does not state units. Prices are read as Rs/kg, consistent with the bulletin. Quantity is not imported unless `CSB_QUANTITY_IS_MT=true`.
 - **Precedence** for the same auction: manual, then CSB. If both CSB pages report the same auction, the silk prices page wins.
 - **Demo data:** rolling 30 days of synthetic prices, only for series with no real data. Never mixed with real data, and never triggers alerts.
 - **Alerts:** match auctions newer than those known when the alert was created and at most 7 days old. CSB and manual entries both count. Correcting a price can undo a match. Alerts expire after 90 days. No SMS or email. Tokens are kept in the browser.
 - **Change** compares the previous available auction of the same data class.
+
+- **Exact record:** `csb_records` keeps every row CSB publishes as printed, for all products and markets, including rows the app rejects; corrections are added beside the original. `csb_pages` keeps the whole page (gzip) whenever a figure changes. The database refuses edits and deletions in both.
+- **Backups:** after every check, `backups/daily/` beside the database gets a verified copy for the day (30 days, then one a month for two years). It holds password hashes: keep copies private. To restore, stop the backend and replace `reshme.db` with a copy, removing any `reshme.db-wal` and `reshme.db-shm`.
 
 ## API
 - GET /api/v1/rates/latest?market=Ramanagara

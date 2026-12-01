@@ -6,6 +6,7 @@ import { call, message } from './api';
 import Control from './Control';
 import People from './People';
 import Prices from './Prices';
+import Records from './Records';
 import { ChangePassword, SignIn } from './Sign';
 import { text } from './text';
 
@@ -54,7 +55,7 @@ export default function AdminApp() {
   const signIn = u => { setUser(u); setNotice(''); setTab('prices'); };
   const logout = async () => { try { await call('logout', 'POST'); setUser(null); setNotice(''); } catch (e) { if (e.status === 401) signedOut(); else setNotice('error'); } };
   const can = p => user?.role === 'super' || user?.perms.includes(p);
-  const tabs = user ? ['prices', ...(can('history') ? ['history'] : []), ...(can('accounts') ? ['people'] : []), ...(user.role === 'super' ? ['control'] : []), 'password'] : [];
+  const tabs = user ? ['prices', ...(can('history') ? ['records', 'history'] : []), ...(can('accounts') ? ['people'] : []), ...(user.role === 'super' ? ['control'] : []), 'password'] : [];
 
   return <>
     <header><a className="brand" href="/" translate="no"><Logo lang={lang} /></a>
@@ -68,6 +69,7 @@ export default function AdminApp() {
               {notice && <p className="notice" role="status">{t[notice]}</p>}
               <nav className="admintabs" aria-label={t.title}>{tabs.map(x => <button key={x} aria-current={x === tab ? 'page' : undefined} onClick={() => { setTab(x); setNotice(''); }}>{t['tab_' + x]}</button>)}</nav>
               {tab === 'prices' && <Prices t={t} lang={lang} can={can} onSignedOut={signedOut} />}
+              {tab === 'records' && <Records t={t} lang={lang} onSignedOut={signedOut} />}
               {tab === 'history' && <History t={t} lang={lang} prices={can('history')} accounts={user.role === 'super'} onSignedOut={signedOut} />}
               {tab === 'people' && <People t={t} me={user} onSignedOut={signedOut} />}
               {tab === 'control' && <Control t={t} lang={lang} onSignedOut={signedOut} />}

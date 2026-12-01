@@ -35,6 +35,24 @@ CREATE TABLE IF NOT EXISTS hidden_csb(auction_date TEXT, market TEXT, variety TE
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created REAL, seen REAL);
 CREATE TABLE IF NOT EXISTS login_tries(username TEXT PRIMARY KEY, tries INTEGER, since REAL);
 CREATE TABLE IF NOT EXISTS admin_events(id INTEGER PRIMARY KEY, at TEXT, actor TEXT, action TEXT, target TEXT);
+CREATE TABLE IF NOT EXISTS csb_records(
+  id INTEGER PRIMARY KEY, url TEXT, product TEXT, market TEXT, auction_date TEXT, min_text TEXT, avg_text TEXT,
+  max_text TEXT, quantity_text TEXT, first_seen TEXT, last_seen TEXT,
+  UNIQUE(url, product, market, auction_date, min_text, avg_text, max_text, quantity_text));
+CREATE TABLE IF NOT EXISTS csb_pages(id INTEGER PRIMARY KEY, url TEXT, fetched_at TEXT, digest TEXT, body BLOB);
+CREATE TRIGGER IF NOT EXISTS csb_records_no_delete BEFORE DELETE ON csb_records
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS csb_records_no_replace BEFORE INSERT ON csb_records WHEN EXISTS(SELECT 1 FROM csb_records WHERE id=NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS csb_pages_no_delete BEFORE DELETE ON csb_pages
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS csb_pages_no_replace BEFORE INSERT ON csb_pages WHEN EXISTS(SELECT 1 FROM csb_pages WHERE id=NEW.id)
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS csb_pages_no_update BEFORE UPDATE ON csb_pages
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS csb_records_no_update BEFORE UPDATE OF id, url, product, market, auction_date, min_text, avg_text,
+  max_text, quantity_text, first_seen ON csb_records
+  BEGIN SELECT RAISE(ABORT, 'the record cannot be changed'); END;
 CREATE TABLE IF NOT EXISTS scrape_log(
   id INTEGER PRIMARY KEY, attempted_at TEXT, status TEXT, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS rate_changes_no_update BEFORE UPDATE ON rate_changes

@@ -12,6 +12,7 @@ import httpx
 from bs4 import BeautifulSoup
 from pydantic import ValidationError
 
+import archive
 import config
 import store
 from models import Rate
@@ -162,7 +163,14 @@ def scrape():
         errors, accepted, rejected, unresolved = [], [], [], False
         for url, parse in SOURCES:
             try:
-                rows, issues = parse(fetch(url))
+                html = fetch(url)
+                try:
+                    archive.record(url, html)  # First, so that even a page the app cannot read is kept.
+                except Exception as e:
+                    log.warning('Archiving %s failed', url, exc_info=True)
+                    errors.append(f'{url}: not archived: {type(e).__name__}')
+                    unresolved = True
+                rows, issues = parse(html)
                 if not rows:
                     issues.append('No supported rows found')
                 with store.db() as c:
