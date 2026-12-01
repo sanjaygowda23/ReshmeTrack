@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, Calculator, IndianRupee, RefreshCw, Share2, Store } from 'lucide-react';
-import { MARKETS, MARKET_KEYS, VARIETIES, api, money, realRate, shortDate } from './api';
+import { MARKETS, MARKET_KEYS, VARIETIES, localDate, money, read, realRate, shortDate } from './api';
 import { dict } from './i18n';
 import Alerts from './components/Alerts';
+import { Install, Notices } from './components/AppBar';
 import CocoonHero from './components/CocoonHero';
 import Earnings from './components/Earnings';
 import { Choice, MarketChoice } from './components/Fields';
@@ -34,7 +35,7 @@ export default function App() {
   const [lang, setLang] = useState(localStorage.getItem('lang') === 'en' ? 'en' : 'kn'); // Kannada first.
   const [market, setMarket] = useState(firstMarket), [variety, setVariety] = useState('BV');
   const [days, setDays] = useState(30), [all, setAll] = useState(null), [history, setHistory] = useState([]);
-  const [scrape, setScrape] = useState(null), [busy, setBusy] = useState(true), [err, setErr] = useState(false), [refresh, setRefresh] = useState(0);
+  const [scrape, setScrape] = useState(null), [busy, setBusy] = useState(true), [err, setErr] = useState(false), [refresh, setRefresh] = useState(0), [savedAt, setSavedAt] = useState(null);
   const t = dict[lang], reload = () => setRefresh(x => x + 1), name = t[MARKET_KEYS[market]], data = all?.[market];
 
   useEffect(() => { document.documentElement.lang = lang; localStorage.setItem('lang', lang); document.title = `${t.todayPrice} · ${lang === 'kn' ? 'ರೇಷ್ಮೆ ಟ್ರ್ಯಾಕ್' : 'ReshmeTrack'}`; }, [lang, t]);
@@ -47,20 +48,35 @@ export default function App() {
     let active = true;
     setBusy(true);
     // All markets at once: switching market is then instant.
-    Promise.all([Promise.all(MARKETS.map(m => api('rates/latest?market=' + m))), api('status')])
-      .then(([list, s]) => { if (active) { setAll(Object.fromEntries(MARKETS.map((m, i) => [m, list[i]]))); setScrape(s); setErr(false); } })
+    Promise.all([Promise.all(MARKETS.map(m => read('rates/latest?market=' + m))), read('status')])
+      .then(([list, s]) => {
+        if (!active) return;
+        // "Today" is the phone's day, not the day a saved copy was made: an old price must never read as today's.
+        setAll(Object.fromEntries(MARKETS.map((m, i) => [m, { ...list[i].data, today: localDate() }])));
+        // The oldest saved copy speaks for all of them.
+        setSavedAt([...list, s].map(x => x.savedAt).filter(Boolean).sort()[0] || null);
+        setScrape(s.data); setErr(false);
+      })
       .catch(() => { if (active) setErr(true); }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
   }, [refresh]);
+  useEffect(() => { // Fresh prices as soon as the connection returns, or the app is opened again after a while.
+    let hidden = 0;
+    const back = () => { if (document.hidden) hidden = Date.now(); else if (hidden && Date.now() - hidden > 10 * 60000) setRefresh(x => x + 1); };
+    const online = () => setRefresh(x => x + 1);
+    addEventListener('online', online); document.addEventListener('visibilitychange', back);
+    return () => { removeEventListener('online', online); document.removeEventListener('visibilitychange', back); };
+  }, []);
   useEffect(() => {
     let active = true;
     setHistory([]);
-    api(`rates/history?market=${market}&days=${days}`).then(h => { if (active) setHistory(h.filter(r => r.source !== 'demo')); }).catch(() => {});
+    read(`rates/history?market=${market}&days=${days}`).then(({ data: h }) => { if (active) setHistory(h.filter(r => r.source !== 'demo')); }).catch(() => {});
     return () => { active = false; };
   }, [market, days, refresh]);
 
   const lines = VARIETIES.map(v => [v, realRate(data, v)]).filter(([, r]) => r);
-  const message = [`${name} · ${t.todayPrice}`, ...lines.map(([v, r]) => `${t[v]} (${v}): ${money(r.avg_price)} ${t.per} (${money(r.min_price)} – ${money(r.max_price)}), ${t.auctionOn} ${shortDate(r.auction_date, lang)}`)].join('\n');
+  const savedLine = savedAt ? [`(${t.savedOn} ${new Date(savedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })})`] : [];
+  const message = [`${name} · ${t.todayPrice}`, ...lines.map(([v, r]) => `${t[v]} (${v}): ${money(r.avg_price)} ${t.per} (${money(r.min_price)} – ${money(r.max_price)}), ${t.auctionOn} ${shortDate(r.auction_date, lang)}`), ...savedLine].join('\n');
 
   return <>
     <a className="skip" href="#prices">{t.skip}</a>
@@ -73,8 +89,9 @@ export default function App() {
         <section className="prices" id="prices">
           <h1>{t.todayPrice}<span>{name}</span></h1>
           <MarketChoice t={t} value={market} onChange={setMarket} className="market" />
+          <Notices t={t} lang={lang} savedAt={savedAt} onRetry={reload} busy={busy} />
           {err && <div className="notice" role="alert">{t.error} <button onClick={reload}>{t.retry}</button></div>}
-          {scrape && { failed: t.fetchfail, partial: t.fetchpartial }[scrape.status] && <p className="notice">{{ failed: t.fetchfail, partial: t.fetchpartial }[scrape.status]}</p>}
+          {!savedAt && scrape && { failed: t.fetchfail, partial: t.fetchpartial }[scrape.status] && <p className="notice">{{ failed: t.fetchfail, partial: t.fetchpartial }[scrape.status]}</p>}
           <div className="pair" aria-live="polite" aria-busy={busy}>
             {data ? VARIETIES.map(v => <PriceCard key={v} t={t} lang={lang} data={data} variety={v} />)
               : busy && VARIETIES.map(v => <div key={v} className="price skeleton"><Symbol />{t.loading}</div>)}
@@ -94,7 +111,7 @@ export default function App() {
         <Trend t={t} lang={lang} history={history} days={days} onDays={setDays} />
         <Alerts t={t} market={market} />
       </div>
-      <footer><Logo lang={lang} /><p>{t.footer}</p></footer>
+      <footer><Logo lang={lang} /><p>{t.footer}</p><Install t={t} /></footer>
     </main>
     <nav className="tabs" aria-label="ReshmeTrack">{TABS.map(([id, label, Icon]) => <a key={id} href={'#' + id}><Icon size={22} aria-hidden="true" />{t[label]}</a>)}</nav>
   </>;

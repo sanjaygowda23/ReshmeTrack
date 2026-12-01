@@ -25,5 +25,53 @@
   "description": "Cocoon prices for Karnataka silk markets",
   "lang": "kn",
   "start_url": "/",
-  "scope": "/"
+  "scope": "/",
+  "id": "/",
+  "orientation": "any",
+  "categories": [
+    "business",
+    "finance"
+  ],
+  "shortcuts": [
+    {
+      "name": "ಬೆಲೆ · Price",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "ಆದಾಯ · Earnings",
+      "url": "/#earnings",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "ಮಾರುಕಟ್ಟೆ · Markets",
+      "url": "/#markets",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "ಎಚ್ಚರಿಕೆ · Alerts",
+      "url": "/#alerts",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }

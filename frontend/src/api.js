@@ -22,6 +22,13 @@ export async function api(path, opts) {
   return r.json();
 }
 
+// The same read, plus when it was saved if the app had to fall back to its offline copy.
+export async function read(path) {
+  const r = await fetch('/api/v1/' + path);
+  if (!r.ok) throw Object.assign(new Error('request'), { status: r.status });
+  return { data: await r.json(), savedAt: r.headers.get('X-From-Saved') ? r.headers.get('X-Saved-At') : null };
+}
+
 export const post = body => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json'},

@@ -45,6 +45,9 @@ The session cookie is always `Secure`: sign-in works on http://localhost and ove
 ### Try it on a phone
 With the backend running, run `npm run phone` in `frontend`, then open `http://<this computer's Wi-Fi address>:4732` on a phone on the same Wi-Fi (`ipconfig` shows the address). Anyone on that Wi-Fi can open it, so use a network you trust and stop it with Ctrl+C afterwards. Staff actions are blocked there.
 
+### The app
+The built site is an installable app (PWA): it opens without internet, showing the last prices with the time they were saved. `Start ReshmeTrack.bat` serves it; `npm run dev` is for development and has no offline support. Installing needs `http://localhost` or HTTPS. Staff pages, sign-in and alerts are never cached. `src/sw.js` is the service worker; the build fills in its version and file list.
+
 ## Tests
 ```powershell
 cd backend

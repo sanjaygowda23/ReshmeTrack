@@ -84,7 +84,15 @@ export const dict = {
     "tonnes": "tonnes",
     "alertTitle": "Tell me when the price is good",
     "saving": "Please wait…",
-    "chartAlt": "Average price by auction date"
+    "chartAlt": "Average price by auction date",
+    "offline": "No connection.",
+    "savedOn": "Prices saved on",
+    "offlineAsk": "They may have changed: ask the market office before selling.",
+    "newVersion": "A new version of the app is ready.",
+    "updateNow": "Update",
+    "install": "Install the app",
+    "installed": "Installed. Look for the leaf icon on your home screen.",
+    "installIos": "To install on iPhone: tap Share, then “Add to Home Screen”."
   },
   "kn": {
     "lifecycle": "ರೇಷ್ಮೆಯ ಜೀವನ ಚಕ್ರ",
@@ -171,6 +179,14 @@ export const dict = {
     "tonnes": "ಟನ್",
     "alertTitle": "ಒಳ್ಳೆಯ ಬೆಲೆ ಬಂದಾಗ ತಿಳಿಸಿ",
     "saving": "ದಯವಿಟ್ಟು ಕಾಯಿರಿ…",
-    "chartAlt": "ಹರಾಜು ದಿನಾಂಕವಾರು ಸರಾಸರಿ ಬೆಲೆ"
+    "chartAlt": "ಹರಾಜು ದಿನಾಂಕವಾರು ಸರಾಸರಿ ಬೆಲೆ",
+    "offline": "ಸಂಪರ್ಕ ಇಲ್ಲ.",
+    "savedOn": "ದರ ಉಳಿಸಿದ ಸಮಯ",
+    "offlineAsk": "ಬೆಲೆ ಬದಲಾಗಿರಬಹುದು: ಮಾರುವ ಮೊದಲು ಮಾರುಕಟ್ಟೆ ಕಚೇರಿಯಲ್ಲಿ ಕೇಳಿ.",
+    "newVersion": "ಆ್ಯಪ್‌ನ ಹೊಸ ಆವೃತ್ತಿ ಸಿದ್ಧವಿದೆ.",
+    "updateNow": "ನವೀಕರಿಸಿ",
+    "install": "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+    "installed": "ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಎಲೆ ಚಿಹ್ನೆ ನೋಡಿ.",
+    "installIos": "ಐಫೋನ್‌ನಲ್ಲಿ: Share ಒತ್ತಿ, ನಂತರ “Add to Home Screen”."
   }
 };

@@ -1,6 +1,7 @@
 # Started by "Start ReshmeTrack.bat". Starts whatever is not already running, waits for today's CSB check and opens the site.
 # It changes no Windows settings. Keep this file plain ASCII: Windows PowerShell 5.1 misreads anything else.
 param([int]$ApiPort = 8000, [int]$SitePort = 4731, [switch]$NoBrowser)
+$env:RESHME_BACKEND = "http://127.0.0.1:$ApiPort"
 
 $root = Split-Path $PSScriptRoot -Parent
 $backend = Join-Path $root 'backend'
@@ -47,7 +48,16 @@ if (Test-Site) {
     if (Test-Busy $SitePort) { Stop-Here "Another program is using port $SitePort. Close it and try again." }
     Write-Host '  Site      starting...'
     # Not through npm: it renames the window, and you could not tell which one to close.
-    Start-Process cmd -WindowStyle Minimized -WorkingDirectory $frontend -ArgumentList '/k', "title ReshmeTrack site - close to stop & node node_modules/vite/bin/vite.js"
+    # The built app, not the development server: only the built one can be installed and work offline.
+    $vite = 'node_modules/vite/bin/vite.js'
+    $built = Get-Item (Join-Path $frontend 'dist\sw.js') -ErrorAction SilentlyContinue
+    $newest = Get-ChildItem (Join-Path $frontend 'src'), (Join-Path $frontend 'public'), (Join-Path $frontend 'index.html'), (Join-Path $frontend 'vite.config.js'), (Join-Path $frontend 'package-lock.json') -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $built -or $newest.LastWriteTime -gt $built.LastWriteTime) {
+        Write-Host '  Site      building the latest version...'
+        Push-Location $frontend; $log = & node $vite build 2>&1; $code = $LASTEXITCODE; Pop-Location
+        if ($code -ne 0) { $log | Select-Object -Last 8 | ForEach-Object { Write-Host "    $_" }; Stop-Here 'The site could not be built. Send the lines above for help.' }
+    }
+    Start-Process cmd -WindowStyle Minimized -WorkingDirectory $frontend -ArgumentList '/k', "title ReshmeTrack site - close to stop & node $vite preview --mode thiscomputer --port $SitePort"
     if (-not (Wait-Until { Test-Site } 60)) { Stop-Here 'The site did not start. Open the "ReshmeTrack site" window on the taskbar to see why.' }
 }
 

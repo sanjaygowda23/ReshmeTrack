@@ -122,3 +122,5 @@ html { scroll-padding-bottom: 76px; }
 .fielderror { color: var(--down); font-weight: 600; margin: 6px 0 12px; } [aria-invalid=true] { border-color: var(--down); }
 .okay { background: #e3efdc; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-weight: 600; } .facts { margin-bottom: 12px; }
 .daytable { overflow-x: auto; } .daytable table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; } .daytable th, .daytable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; } .daytable thead th { color: var(--soft); } .daytable td span { display: block; } .daytable .none { color: #6a7a6e; }
+.offline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .offline span { flex: 1 1 200px; } .offline svg { flex: none; } .prices .offline button { background: #fff; color: var(--ink); border-color: #b9974a; }
+.install { margin: 14px auto 0; display: flex; background: var(--green); border-color: var(--green); color: #fff; } .install:hover { background: #17492e; } .installed { margin-top: 12px; font-weight: 600; }
