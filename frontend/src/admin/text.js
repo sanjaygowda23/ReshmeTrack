@@ -78,7 +78,7 @@ export const text = {
     "addStaff": "Add staff member",
     "name": "Name",
     "idRule": "3 to 30 small letters, digits, dot, dash or underscore, starting with a letter. It cannot be changed later.",
-    "username": "That user ID is not allowed. See the rule below.",
+    "username": "That user ID is not allowed.",
     "username_taken": "That user ID is already used.",
     "tempFor": "Temporary password for",
     "tempHint": "Shown only once. Give it to them in person; they must choose their own when they first sign in.",
@@ -139,7 +139,12 @@ export const text = {
     "ev_user-edit": "edited account",
     "ev_user-delete": "deleted account",
     "ev_user-signout": "signed out everywhere",
-    "ev_alert-delete": "deleted farmer alert"
+    "ev_alert-delete": "deleted farmer alert",
+    "idChars": "Use only English small letters, digits, dot, dash or underscore. No @ or Kannada letters.",
+    "idStart": "It must start with a letter, not a number or symbol.",
+    "idShort": "Too short: use at least 3 characters.",
+    "idOk": "This ID can be used, if nobody has it.",
+    "nameNeeded": "Enter the person’s name."
   },
   "kn": {
     "entries": "ಉಳಿಸಿದ ದರಗಳು",
@@ -219,7 +224,7 @@ export const text = {
     "addStaff": "ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ",
     "name": "ಹೆಸರು",
     "idRule": "3 ರಿಂದ 30 ಸಣ್ಣ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರ, ಅಂಕಿ, ಚುಕ್ಕೆ, ಅಡ್ಡಗೆರೆ; ಅಕ್ಷರದಿಂದ ಆರಂಭ. ನಂತರ ಬದಲಿಸಲಾಗದು.",
-    "username": "ಈ ಐಡಿ ಬಳಸಲಾಗದು. ಕೆಳಗಿನ ನಿಯಮ ನೋಡಿ.",
+    "username": "ಈ ಐಡಿ ಬಳಸಲಾಗದು.",
     "username_taken": "ಈ ಐಡಿ ಈಗಾಗಲೇ ಇದೆ.",
     "tempFor": "ತಾತ್ಕಾಲಿಕ ಪಾಸ್‌ವರ್ಡ್:",
     "tempHint": "ಒಮ್ಮೆ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ. ನೇರವಾಗಿ ಅವರಿಗೆ ಕೊಡಿ; ಮೊದಲ ಪ್ರವೇಶದಲ್ಲಿ ಅವರು ತಮ್ಮದೇ ಆರಿಸಬೇಕು.",
@@ -280,6 +285,11 @@ export const text = {
     "ev_user-edit": "ಖಾತೆ ಬದಲಿಸಿದರು",
     "ev_user-delete": "ಖಾತೆ ಅಳಿಸಿದರು",
     "ev_user-signout": "ಎಲ್ಲೆಡೆಯಿಂದ ಹೊರಹಾಕಿದರು",
-    "ev_alert-delete": "ರೈತರ ಎಚ್ಚರಿಕೆ ಅಳಿಸಿದರು"
+    "ev_alert-delete": "ರೈತರ ಎಚ್ಚರಿಕೆ ಅಳಿಸಿದರು",
+    "idChars": "ಇಂಗ್ಲಿಷ್ ಸಣ್ಣ ಅಕ್ಷರ, ಅಂಕಿ, ಚುಕ್ಕೆ, ಅಡ್ಡಗೆರೆ ಮಾತ್ರ. @ ಅಥವಾ ಕನ್ನಡ ಅಕ್ಷರ ಬೇಡ.",
+    "idStart": "ಅಂಕಿ ಅಥವಾ ಚಿಹ್ನೆಯಿಂದಲ್ಲ, ಅಕ್ಷರದಿಂದ ಆರಂಭಿಸಿ.",
+    "idShort": "ಚಿಕ್ಕದಾಗಿದೆ: ಕನಿಷ್ಠ 3 ಅಕ್ಷರ ಬೇಕು.",
+    "idOk": "ಬೇರೆ ಯಾರೂ ಬಳಸದಿದ್ದರೆ ಈ ಐಡಿ ಬಳಸಬಹುದು.",
+    "nameNeeded": "ಹೆಸರು ನಮೂದಿಸಿ."
   }
 };
