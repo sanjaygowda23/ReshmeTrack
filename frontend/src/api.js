@@ -22,10 +22,10 @@ export async function api(path, opts) {
   return r.json();
 }
 
-export const post = (body, key) => ({
+export const post = body => ({
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Admin-Key': key } : {}) },
+  headers: { 'Content-Type': 'application/json'},
   body: JSON.stringify(body),
 });
 
-export const errorKey = e => ({ 401: 'badkey', 422: 'badinput', 429: 'limit' })[e.status] || 'error';
+export const errorKey = e => ({ 422: 'badinput', 429: 'limit' })[e.status] || 'error';

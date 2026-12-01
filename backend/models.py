@@ -31,3 +31,12 @@ class Alert(BaseModel):
     market: Market = 'Ramanagara'
     variety: Variety
     threshold: float = Field(gt=0, le=10000, allow_inf_nan=False)
+
+
+class RateEdit(BaseModel):
+    """Names the entry as it was loaded, so two administrators cannot silently overwrite each other."""
+    auction_date: date
+    market: Market
+    variety: Variety
+    updated_at: str
+    rate: Rate

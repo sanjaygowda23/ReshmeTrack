@@ -9,7 +9,7 @@ Terminal 1:
 cd backend
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env   # skip if .env exists; then set ADMIN_KEY
+Copy-Item .env.example .env   # skip if .env exists
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 Terminal 2:
@@ -20,7 +20,25 @@ npm run dev
 ```
 Open http://localhost:4731. API docs: http://127.0.0.1:8000/docs.
 
-Admin endpoints stay disabled until `ADMIN_KEY` is at least 16 characters and not a placeholder.
+## Staff accounts
+Staff sign in at http://localhost:4731/admin. Create the first super admin on this computer:
+```powershell
+cd backend
+.\.venv\Scripts\python.exe manage.py create-super-admin
+```
+`reset-password`, `disable` and `list` work the same way.
+
+| | Super admin | Admin | Staff |
+|---|---|---|---|
+| Add prices, edit any price | Yes | Yes | Yes |
+| Delete or move any entry | Yes | Yes | Own only |
+| Add, reset, disable, sign out staff | Yes | Yes | No |
+| Create, edit, delete admins; set anyone's role and access | Yes | No | No |
+| Hide CSB figures, delete farmers' alerts, account history | Yes | No | No |
+
+The super admin can switch each person's access on or off; the server enforces it on every request. Super admins are managed only on this computer. Deleted user IDs are never reused. Passwords are hashed with scrypt; five wrong tries lock a user ID for 15 minutes; sessions end after 30 idle minutes or 12 hours. Price and account history is append-only: the database refuses edits and deletions.
+
+The session cookie is always `Secure`: sign-in works on http://localhost and over HTTPS, nowhere else. When hosting, serve `index.html` for `/admin`, and send `X-Frame-Options: DENY`.
 
 ### Try it on a phone
 With the backend running, run `npm run phone` in `frontend`, then open `http://<this computer's Wi-Fi address>:4732` on a phone on the same Wi-Fi (`ipconfig` shows the address). Anyone on that Wi-Fi can open it, so use a network you trust and stop it with Ctrl+C afterwards. Staff actions are blocked there.
@@ -45,13 +63,12 @@ Parser tests use tables saved from the real CSB pages on 2026-12-01.
 - GET /api/v1/rates/latest?market=Ramanagara
 - GET /api/v1/rates/history?days=30&variety=BV&market=Ramanagara
 - GET /api/v1/status
-- POST /api/v1/scrape/trigger (X-Admin-Key)
-- POST /api/v1/rates/manual (X-Admin-Key)
+- /api/v1/admin/... (signed-in staff only; see `admin_api.py`)
 - POST /api/v1/alerts (10 per hour per IP)
 - GET /api/v1/alerts/{id} (X-Alert-Token)
 
 ## Before public deployment
-Confirm CSB reuse permission and quantity units. Use a same-origin HTTPS reverse proxy with rate limiting: the built-in limit is per process and sees the proxy's IP unless uvicorn's proxy headers are configured. Run a single worker, since the scheduler is in-process. Add backups, monitoring, and admin accounts with audit logs. Have Kannada speakers review the copy, and test on low-end Android.
+Confirm CSB reuse permission and quantity units. Use a same-origin HTTPS reverse proxy with rate limiting: the built-in limit is per process and sees the proxy's IP unless uvicorn's proxy headers are configured. Run a single worker, since the scheduler is in-process. Add backups, monitoring, Have Kannada speakers review the copy, and test on low-end Android.
 
 ## Frontend notes
 Kannada is the default language. Demo rows are never shown to farmers; a series with no real data says so. The 3D life cycle (`cocoonScene.js`, `lifecycle.js`) loads only when about to be seen, and falls back to `src/assets/stage-*.webp` for reduced motion, data saver, slow networks, low memory or no WebGL. `scripts/bake-*.js` regenerate its textures. After changing the scene, re-render the stills with `mountLifecycle(canvas, { still: true })` and `setPhase(0..4)`.

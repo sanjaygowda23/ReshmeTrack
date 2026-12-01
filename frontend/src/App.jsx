@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, Calculator, IndianRupee, RefreshCw, Share2, Store } from 'lucide-react';
 import { MARKETS, MARKET_KEYS, VARIETIES, api, money, realRate, shortDate } from './api';
 import { dict } from './i18n';
-import Admin from './components/Admin';
 import Alerts from './components/Alerts';
 import CocoonHero from './components/CocoonHero';
 import Earnings from './components/Earnings';
@@ -95,7 +94,6 @@ export default function App() {
         <Trend t={t} lang={lang} history={history} days={days} onDays={setDays} />
         <Alerts t={t} market={market} />
       </div>
-      <Admin t={t} market={market} onChange={reload} />
       <footer><Logo lang={lang} /><p>{t.footer}</p></footer>
     </main>
     <nav className="tabs" aria-label="ReshmeTrack">{TABS.map(([id, label, Icon]) => <a key={id} href={'#' + id}><Icon size={22} aria-hidden="true" />{t[label]}</a>)}</nav>

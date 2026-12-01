@@ -1,5 +1,4 @@
 import logging
-import secrets
 import time
 from collections import deque
 from contextlib import asynccontextmanager
@@ -10,9 +9,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import admin_api
+import auth
 import config
 import store
-from models import Alert, Market, Rate, Variety
+from models import Alert, Market, Variety
 from scraper import scrape
 
 log = logging.getLogger('uvicorn.error')
@@ -20,9 +21,9 @@ log = logging.getLogger('uvicorn.error')
 
 @asynccontextmanager
 async def lifespan(app):
-    if not config.admin_key_ok():
-        log.warning('ADMIN_KEY is missing, too short or the placeholder: admin endpoints are disabled.')
     store.init()
+    if not auth.has_super():
+        log.warning('No super admin yet. Run: python manage.py create-super-admin')
     store.seed()
     scheduler = BackgroundScheduler(timezone=config.TZ)
     if config.ENABLE_SCHEDULER:
@@ -37,18 +38,13 @@ async def lifespan(app):
 
 app = FastAPI(title='ReshmeTrack', lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=['GET', 'POST'],
-                   allow_headers=['Content-Type', 'X-Admin-Key', 'X-Alert-Token'])
+                   allow_headers=['Content-Type', 'X-Alert-Token'])
 
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request, exc):
     # Do not echo input: NaN and Infinity cannot be serialized as JSON.
     return JSONResponse({'detail': [{'loc': e['loc'], 'msg': e['msg'], 'type': e['type']} for e in exc.errors()]}, 422)
-
-
-def admin(x_admin_key: str = Header(default='')):
-    if not config.admin_key_ok() or not secrets.compare_digest(config.ADMIN_KEY.encode(), x_admin_key.encode()):
-        raise HTTPException(401, 'Admin access required')
 
 
 _recent: dict[str, deque] = {}
@@ -84,16 +80,7 @@ def status():
     return store.last_scrape()
 
 
-@app.post('/api/v1/scrape/trigger', dependencies=[Depends(admin)])
-def trigger():
-    return scrape()
-
-
-@app.post('/api/v1/rates/manual', dependencies=[Depends(admin)])
-def manual(rate: Rate):
-    with store.db() as c:
-        store.save(c, rate, 'manual')
-    return {'saved': True}
+app.include_router(admin_api.router)
 
 
 @app.post('/api/v1/alerts', status_code=201, dependencies=[Depends(alert_limit)])

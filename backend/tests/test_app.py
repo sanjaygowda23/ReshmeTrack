@@ -4,14 +4,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import admin_api
+import auth
 import config
 import main
 import scraper
 import store
 from models import Rate
 
-KEY = 'unit-test-admin-key-123'
-HEAD = {'X-Admin-Key': KEY, 'Content-Type': 'application/json'}
+PW = 'correct horse 42'
+HEAD = {'X-Requested-With': 'ReshmeTrack', 'Content-Type': 'application/json'}
+RATES = '/api/v1/admin/rates'
 FIX = Path(__file__).with_name('fixtures')
 
 
@@ -19,31 +22,31 @@ def fixture(name):
     return (FIX / name).read_text('utf8')
 
 
+def signin(c, name, pw=PW):
+    return c.post('/api/v1/admin/login', headers=HEAD, json={'username': name, 'password': pw})
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(config, 'DB', str(tmp_path / 't.db'))
-    monkeypatch.setattr(config, 'ADMIN_KEY', KEY)
     monkeypatch.setattr(config, 'ENABLE_SCHEDULER', False)
+    monkeypatch.setattr(auth, 'N', 2 ** 4)
     main._recent.clear()
-    with TestClient(main.app, raise_server_exceptions=False) as c:
+    admin_api._logins.clear()
+    with TestClient(main.app, base_url='https://localhost', raise_server_exceptions=False) as c:
+        auth.create_user('boss', 'Boss', PW, 'super', 'test', False)
+        signin(c, 'boss')
         yield c
 
 
 def put(c, day=None, top=900, arrival='1', low=500):
     body = ('{"auction_date":"%s","market":"Kolar","variety":"BV","min_price":%s,"avg_price":600,'
             '"max_price":%s,"arrival_mt":%s}' % (day or config.today(), low, top, arrival))
-    return c.post('/api/v1/rates/manual', headers=HEAD, content=body).status_code
-
-
-@pytest.mark.parametrize('key', ['', 'short', 'replace-with-a-long-random-secret'])
-def test_unsafe_admin_keys_disabled(client, monkeypatch, key):
-    monkeypatch.setattr(config, 'ADMIN_KEY', key)
-    assert client.post('/api/v1/scrape/trigger', headers={'X-Admin-Key': key}).status_code == 401
-
-
-def test_bad_keys_rejected(client):
-    for key in (b'wrong', b'\xe9abc'):
-        assert client.post('/api/v1/scrape/trigger', headers={b'X-Admin-Key': key}).status_code == 401
+    old = next((e for e in c.get(RATES).json() if e['auction_date'] == str(day or config.today()) and e['market'] == 'Kolar'), None)
+    if old:
+        key = ','.join(f'"{k}":"{old[k]}"' for k in ('auction_date', 'market', 'variety', 'updated_at'))
+        return c.put(RATES, headers=HEAD, content='{%s,"rate":%s}' % (key, body)).status_code
+    return 200 if (r := c.post(RATES, headers=HEAD, content=body)).status_code == 201 else r.status_code
 
 
 @pytest.mark.parametrize('kw', [{'arrival': 'Infinity'}, {'arrival': 'NaN'}, {'top': 'NaN'}, {'top': 'Infinity'},
@@ -207,3 +210,124 @@ def test_page_down_or_undated_row_is_partial(client, monkeypatch):
     assert scrape_with(monkeypatch, None, fixture('csb_prices.html'))['status'] == 'partial'
     undated = fixture('csb_prices.html').replace('30-11-2026', 'soon', 1)
     assert scrape_with(monkeypatch, fixture('csb_bulletin.html'), undated)['status'] == 'partial'
+
+
+def csb(day, top=700):
+    with store.db() as c:
+        store.save(c, Rate(auction_date=day, market='Kolar', variety='BV', min_price=400, avg_price=500, max_price=top), 'csb')
+
+
+def entries(c):
+    return c.get('/api/v1/admin/rates', headers=HEAD).json()
+
+
+def remove(c, e, **change):
+    q = {k: e[k] for k in ('auction_date', 'market', 'variety', 'updated_at')} | change
+    return c.delete('/api/v1/admin/rates', headers=HEAD, params=q)
+
+
+def edit(c, e, **change):
+    rate = {k: e[k] for k in ('auction_date', 'market', 'variety', 'min_price', 'avg_price', 'max_price', 'arrival_mt')} | change
+    return c.put('/api/v1/admin/rates', headers=HEAD,
+                 json={k: e[k] for k in ('auction_date', 'market', 'variety', 'updated_at')} | {'rate': rate}).status_code
+
+
+def kolar(c):
+    return next((r for r in c.get('/api/v1/rates/latest?market=Kolar').json()['rates'] if r['variety'] == 'BV'), None)
+
+
+def test_delete_restores_the_csb_price_even_if_fetched_later(client):
+    put(client)
+    csb(config.today())  # Ignored while the manual entry stands, but remembered.
+    assert kolar(client)['source'] == 'manual'
+    assert remove(client, entries(client)[0]).json() == {'deleted': True, 'restored': True}
+    assert (kolar(client)['source'], kolar(client)['avg_price'], entries(client)) == ('csb', 500, [])
+
+
+def test_delete_restores_the_csb_price_it_replaced(client):
+    csb(config.today())
+    put(client)
+    remove(client, entries(client)[0])
+    assert kolar(client)['source'] == 'csb'
+
+
+def test_delete_without_csb_falls_back_to_the_previous_auction(client):
+    csb(config.today() - timedelta(days=1))
+    put(client)
+    assert remove(client, entries(client)[0]).json()['restored'] is False
+    assert kolar(client)['auction_date'] == str(config.today() - timedelta(days=1))
+
+
+def test_delete_only_touches_manual_rows_once(client):
+    csb(config.today())
+    assert remove(client, dict(kolar(client))).status_code == 404
+    assert kolar(client)['source'] == 'csb'
+    put(client)
+    e = entries(client)[0]
+    assert [remove(client, e).status_code for _ in range(2)] == [200, 404]
+
+
+def test_delete_cancels_the_alert_it_triggered(client):
+    matched = make_alert(client)
+    put(client, top=900)
+    assert matched()
+    remove(client, entries(client)[0])
+    assert matched() is None
+
+
+def test_delete_keeps_an_alert_another_auction_still_satisfies(client):
+    with store.db() as c:
+        c.execute('DELETE FROM rates')
+    matched = make_alert(client)
+    with store.db() as c:
+        c.execute("UPDATE alerts SET baseline_date=?", (str(config.today() - timedelta(days=3)),))
+    put(client, top=900)
+    csb(config.today() - timedelta(days=1), top=900)
+    remove(client, entries(client)[0])
+    assert matched()
+
+
+def test_edit_prices(client):
+    put(client)
+    assert edit(client, entries(client)[0], avg_price=650) == 200
+    assert kolar(client)['avg_price'] == 650
+
+
+def test_edit_moves_an_entry_saved_under_the_wrong_auction(client):
+    csb(config.today())
+    put(client)
+    assert edit(client, entries(client)[0], market='Kollegal', auction_date=str(config.today() - timedelta(days=1))) == 200
+    assert kolar(client)['source'] == 'csb'
+    assert [(e['market'], e['auction_date']) for e in entries(client)] == [('Kollegal', str(config.today() - timedelta(days=1)))]
+
+
+def test_edit_will_not_overwrite_another_entry(client):
+    put(client)
+    put(client, day=config.today() - timedelta(days=1))
+    today = entries(client)[0]
+    assert edit(client, today, auction_date=str(config.today() - timedelta(days=1))) == 409
+    assert len(entries(client)) == 2
+
+
+def test_stale_edit_and_delete_are_refused(client):
+    put(client)
+    old = entries(client)[0]
+    put(client, top=950)
+    assert edit(client, old, avg_price=650) == 409
+    assert remove(client, old).status_code == 409
+    assert kolar(client)['max_price'] == 950
+
+
+def test_edit_rejects_bad_prices(client):
+    put(client)
+    assert edit(client, entries(client)[0], avg_price=9999) == 422
+
+
+def test_every_change_is_recorded(client):
+    put(client)
+    edit(client, entries(client)[0], avg_price=650)
+    remove(client, entries(client)[0])
+    with store.db() as c:
+        rows = c.execute('SELECT action, before, after FROM rate_changes ORDER BY id').fetchall()
+    assert [r['action'] for r in rows] == ['add', 'edit', 'delete']
+    assert '650' in rows[2]['before'] and rows[2]['after'] == 'null'

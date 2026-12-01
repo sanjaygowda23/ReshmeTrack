@@ -80,7 +80,7 @@ dl { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0 0; } dt { font
 .chart { height: 290px; margin-top: 14px; font-size: .88rem; }
 .block form .primary { width: 100%; margin-top: 14px; }
 .alertlist { list-style: none; margin: 0; padding: 0; } .alertlist li { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; } .alertlist span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .alertlist small { display: block; font-weight: 700; color: var(--green); }
-.block.staff { background: none; padding-block: 4px; } summary { cursor: pointer; display: flex; gap: 8px; align-items: center; min-height: 48px; color: var(--soft); }
+summary { cursor: pointer; display: flex; gap: 8px; align-items: center; min-height: 48px; color: var(--soft); }
 footer { padding: 22px 0; text-align: center; color: var(--soft); } footer svg { height: 48px; width: auto; margin: 0 auto 8px; color: var(--green); } footer p { margin: 0; }
 .tabs { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; font-size: .84rem; font-weight: 600; gap: 2px; color: var(--green); }
@@ -97,7 +97,7 @@ html { scroll-padding-bottom: 76px; }
 @media (max-width: 819px) {
   /* Phone order: price, earnings, markets, trend, alerts, then the life cycle. */
   main { display: flex; flex-direction: column; } .top { display: contents; } .prices { margin-bottom: 14px; }
-  .journey, .staff, footer { order: 2; } .journey { margin-bottom: 14px; } .staff { order: 3; } footer { order: 4; }
+  .journey, footer { order: 2; } .journey { margin-bottom: 14px; } footer { order: 4; }
   .prices { padding: 14px; } h1 { font-size: 1.3rem; margin-bottom: 8px; } .choice.market { gap: 6px; }
   .pair { gap: 8px; margin-top: 10px; } .price { padding: 8px 14px; min-height: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
   .price h2, .fresh, .noprice, .skeleton { grid-column: 1 / -1; } .amount strong { font-size: 2.6rem; display: block; line-height: 1; } .amount span { font-size: .85rem; }
@@ -107,3 +107,15 @@ html { scroll-padding-bottom: 76px; }
 @media (max-width: 400px) { header { gap: 10px; } .brand svg { height: 46px; } :lang(en) .brand svg { height: 34px; } .lang { padding-inline: 10px; } }
 @media (max-width: 350px) { .brand svg { height: 38px; } :lang(en) .brand svg { height: 32px; } }
 .problems { color: var(--soft); font-size: .88rem; overflow-wrap: anywhere; list-style: disc; padding-left: 20px; }
+
+.staff h3 { font-size: 1.15rem; margin: 18px 0 8px; } .staffbar, .rowbar { display: flex; flex-wrap: wrap; gap: 8px; } .staffbar { margin-top: 12px; } .staffmsg { font-weight: 600; margin: 10px 0 0; } .staffmsg:empty { display: none; }
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .entries li { background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; } .entries .current { border-color: var(--gold); } .entries p { margin: 2px 0 0; font-variant-numeric: tabular-nums; } .entries span { color: var(--soft); }
+.confirm { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .confirm p { flex: 1 1 260px; } .danger { background: var(--down); border-color: var(--down); color: #fff; } .danger:hover { background: #861f19; border-color: #861f19; }
+
+
+.admin { max-width: 820px; padding-bottom: 40px; display: block; } .admin > * + * { margin-top: 14px; } .admin .card { max-width: 440px; margin-inline: auto; } .admin h1 { font-size: 1.4rem; } .admin .notice { margin: 0 0 12px; } .admin .wide { width: 100%; margin-top: 10px; }
+.admin form .primary { width: 100%; margin-top: 14px; } .admin fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } .admin fieldset:disabled { opacity: .55; } .admin code { display: block; background: #fff; border-radius: 8px; padding: 8px 12px; margin: 6px 0; font-size: 1.1rem; overflow-wrap: anywhere; user-select: all; }
+.admin h3 { font-size: 1.15rem; margin: 20px 0 0; } .who { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; } .who p { margin: 0; }
+.admintabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; } .admintabs [aria-current] { background: var(--green); border-color: var(--green); color: #fff; }
+.editor { flex: 1 1 100%; border-top: 1px solid var(--line); padding-top: 4px; } .editor .rowbar { margin-top: 10px; } .switch { display: flex; gap: 12px; align-items: center; min-height: 48px; margin: 0; font-weight: 400; cursor: pointer; } .switch input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--green); }
+.badge { font-style: normal; font-size: .85rem; font-weight: 700; border-radius: 8px; padding: 2px 8px; background: #e6ece0; } .badge.is-super { background: var(--green); color: #fff; } .badge.is-admin { background: #f7e4b8; } .people .rowbar { flex: 1 1 100%; }
