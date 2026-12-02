@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { MARKET_KEYS, api, errorKey, money, post } from '../api';
+import { DEMO, MARKET_KEYS, api, errorKey, money, post } from '../api';
 import { MarketChoice, VarietyChoice } from './Fields';
 
 function load() {
@@ -44,7 +44,7 @@ export default function Alerts({ t, market: initial }) {
 
   return <section className="block" id="alerts">
     <h2>{t.alertTitle}</h2><p className="hint">{t.alertnote}</p>
-    <form onSubmit={submit}>
+    {DEMO ? <p className="notice">{t.demoAlerts}</p> : <><form onSubmit={submit}>
       <p className="lbl">{t.market}</p><MarketChoice t={t} value={market} onChange={setMarket} />
       <p className="lbl">{t.variety}</p><VarietyChoice t={t} value={variety} onChange={setVariety} />
       <label>{t.threshold}<input required name="target" inputMode="decimal" autoComplete="off" type="number" min="0.01" max="10000" step="any" value={target} onChange={e => setTarget(e.target.value)} /></label>
@@ -56,6 +56,6 @@ export default function Alerts({ t, market: initial }) {
         {status[a.id] && <small>{t[status[a.id]]}</small>}</span>
       <button onClick={() => check(a)}>{t.check}</button>
       <button aria-label={t.remove} onClick={() => update(l => l.filter(x => x.id !== a.id))}><X size={20} aria-hidden="true" /></button>
-    </li>)}</ul>
+    </li>)}</ul></>}
   </section>;
 }

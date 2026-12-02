@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react';
-import { MARKETS, MARKET_KEYS, VARIETIES, daysOld, money, realRate, shortDate, when } from '../api';
+import { DEMO, MARKETS, MARKET_KEYS, VARIETIES, daysOld, money, realRate, shortDate, when } from '../api';
 import { VarietyChoice } from './Fields';
 
 function Change({ t, value }) {
@@ -19,7 +19,7 @@ export function PriceCard({ t, lang, data, variety }) {
       <dl><div><dt>{t.range}</dt><dd>{money(r.min_price)} – {money(r.max_price)}</dd></div>
         {r.arrival_mt != null && <div><dt>{t.arrivalShort}</dt><dd>{r.arrival_mt} {t.tonnes}</dd></div>}</dl>
       <p className={'fresh' + (daysOld(r.auction_date, data.today) > 2 ? ' late' : '')}>
-        {t.auctionOn}: <b>{when(r.auction_date, data.today, t, lang)}</b>{daysOld(r.auction_date, data.today) === 1 && ` (${shortDate(r.auction_date, lang)})`}
+        {t.auctionOn}: <b>{when(r.auction_date, data.today, t, lang)}</b>{!DEMO && daysOld(r.auction_date, data.today) === 1 && ` (${shortDate(r.auction_date, lang)})`}
         {daysOld(r.auction_date, data.today) > 2 && ` · ${t.late.replace('{n}', daysOld(r.auction_date, data.today))}`}
         <br />{r.source === 'manual' ? t.sourceManual : t.sourceCsb}</p>
     </>}

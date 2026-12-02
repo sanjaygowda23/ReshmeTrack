@@ -9,3 +9,4 @@ node_modules/
 dist/
 backups/
 *.part
+dist-demo/

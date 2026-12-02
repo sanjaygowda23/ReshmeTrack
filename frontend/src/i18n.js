@@ -92,7 +92,10 @@ export const dict = {
     "updateNow": "Update",
     "install": "Install the app",
     "installed": "Installed. Look for the leaf icon on your home screen.",
-    "installIos": "To install on iPhone: tap Share, then “Add to Home Screen”."
+    "installIos": "To install on iPhone: tap Share, then “Add to Home Screen”.",
+    "demoNote": "Demo with real CSB prices up to",
+    "demoLimits": "Not updated; alerts off.",
+    "demoAlerts": "Alerts need the full app with its backend, so they are switched off in this demo."
   },
   "kn": {
     "lifecycle": "ರೇಷ್ಮೆಯ ಜೀವನ ಚಕ್ರ",
@@ -187,6 +190,9 @@ export const dict = {
     "updateNow": "ನವೀಕರಿಸಿ",
     "install": "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
     "installed": "ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಎಲೆ ಚಿಹ್ನೆ ನೋಡಿ.",
-    "installIos": "ಐಫೋನ್‌ನಲ್ಲಿ: Share ಒತ್ತಿ, ನಂತರ “Add to Home Screen”."
+    "installIos": "ಐಫೋನ್‌ನಲ್ಲಿ: Share ಒತ್ತಿ, ನಂತರ “Add to Home Screen”.",
+    "demoNote": "ಪ್ರಾತ್ಯಕ್ಷಿಕೆ: ಮಂಡಳಿಯ ನಿಜ ದರಗಳು,",
+    "demoLimits": "ನವೀಕರಣ ಇಲ್ಲ; ಎಚ್ಚರಿಕೆ ಇಲ್ಲ.",
+    "demoAlerts": "ಎಚ್ಚರಿಕೆಗಳಿಗೆ ಬ್ಯಾಕೆಂಡ್ ಇರುವ ಪೂರ್ಣ ಆ್ಯಪ್ ಬೇಕು; ಈ ಪ್ರಾತ್ಯಕ್ಷಿಕೆಯಲ್ಲಿ ಇಲ್ಲ."
   }
 };

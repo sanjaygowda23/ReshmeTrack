@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Download, RefreshCw, WifiOff } from 'lucide-react';
+import { DEMO } from '../api';
 import { getState, install, isIos, standalone, subscribe, update } from '../pwa';
 
 const moment = (iso, lang) => new Date(iso).toLocaleString(lang === 'kn' ? 'kn-IN-u-nu-latn' : 'en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
@@ -14,7 +15,7 @@ export function Notices({ t, lang, savedAt, onRetry, busy }) {
 
 export function Install({ t }) {
   const { install: prompt, installed } = useSyncExternalStore(subscribe, getState);
-  if (standalone()) return null;
+  if (DEMO || standalone()) return null;
   if (installed) return <p className="installed" role="status">{t.installed}</p>;
   if (prompt) return <button className="install" onClick={install}><Download size={20} aria-hidden="true" />{t.install}</button>;
   return isIos() ? <p className="hint">{t.installIos}</p> : null;

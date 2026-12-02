@@ -20,7 +20,7 @@
     (function () {
       try {
         var c = navigator.connection || {}, root = document.documentElement;
-        if (sessionStorage.getItem('revealed') || location.hash || location.pathname !== '/' || document.visibilityState === 'hidden'
+        if (sessionStorage.getItem('revealed') || location.hash || /\/admin\/?$/.test(location.pathname) || document.visibilityState === 'hidden'
           || matchMedia('(max-width: 819px), (pointer: coarse)').matches // Phones and tablets: straight to the prices.
           || matchMedia('(prefers-reduced-motion: reduce)').matches || c.saveData || /2g|3g/.test(c.effectiveType || '')) return;
         sessionStorage.setItem('revealed', '1');

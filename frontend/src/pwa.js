@@ -26,7 +26,7 @@ export function update() {
 }
 
 export async function startApp() {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator) || import.meta.env.VITE_DEMO === '1') return; // The demo is a page, not the app.
   if (!import.meta.env.PROD) { // Development: a worker left by the built app would serve old files.
     for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
     return;

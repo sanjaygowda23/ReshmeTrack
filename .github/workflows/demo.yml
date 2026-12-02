@@ -1,0 +1,39 @@
+name: Demo
+
+# Publishes the demo (frontend only, a snapshot of CSB prices) to GitHub Pages.
+# Runs only for a public repository with Pages set to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: { group: pages, cancel-in-progress: true }
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build:demo
+        working-directory: frontend
+        env: { DEMO_BASE: '/${{ github.event.repository.name }}/' }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: frontend/dist-demo }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url }}' }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

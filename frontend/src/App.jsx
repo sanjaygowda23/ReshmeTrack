@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Bell, Calculator, IndianRupee, RefreshCw, Share2, Store } from 'lucide-react';
-import { MARKETS, MARKET_KEYS, VARIETIES, localDate, money, read, realRate, shortDate } from './api';
+import { DEMO, MARKETS, MARKET_KEYS, VARIETIES, localDate, money, read, realRate, shortDate } from './api';
 import { dict } from './i18n';
 import Alerts from './components/Alerts';
 import { Install, Notices } from './components/AppBar';
@@ -52,7 +52,7 @@ export default function App() {
       .then(([list, s]) => {
         if (!active) return;
         // "Today" is the phone's day, not the day a saved copy was made: an old price must never read as today's.
-        setAll(Object.fromEntries(MARKETS.map((m, i) => [m, { ...list[i].data, today: localDate() }])));
+        setAll(Object.fromEntries(MARKETS.map((m, i) => [m, { ...list[i].data, today: DEMO ? list[i].data.today : localDate() }])));
         // The oldest saved copy speaks for all of them.
         setSavedAt([...list, s].map(x => x.savedAt).filter(Boolean).sort()[0] || null);
         setScrape(s.data); setErr(false);
@@ -87,6 +87,7 @@ export default function App() {
     <main>
       <div className="top">
         <section className="prices" id="prices">
+          {DEMO && <p className="notice" role="note">{t.demoNote} <b>{all ? shortDate(Object.values(all).flatMap(m => m.rates.map(r => r.auction_date)).sort().at(-1), lang) : '…'}</b>. {t.demoLimits}</p>}
           <h1>{t.todayPrice}<span>{name}</span></h1>
           <MarketChoice t={t} value={market} onChange={setMarket} className="market" />
           <Notices t={t} lang={lang} savedAt={savedAt} onRetry={reload} busy={busy} />

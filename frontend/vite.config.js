@@ -34,11 +34,33 @@ function serviceWorker() {
   };
 }
 
+// Points the demo's manifest at the folder GitHub Pages serves it from.
+function demoManifest() {
+  let base;
+  return {
+    name: 'demo-manifest', apply: 'build',
+    configResolved(c) { base = c.base; },
+    generateBundle: { order: 'post', handler(_, bundle) {
+      const m = JSON.parse(fs.readFileSync('public/site.webmanifest', 'utf8'));
+      const at = u => base + u.replace(/^\//, '');
+      Object.assign(m, { id: base, start_url: base, scope: base, name: m.name + ' (demo)', shortcuts: undefined });
+      m.icons = m.icons.map(i => ({ ...i, src: at(i.src) }));
+      this.emitFile({ type: 'asset', fileName: 'site.webmanifest', source: JSON.stringify(m, null, 2) });
+      // GitHub Pages has no routing: it serves 404.html for unknown paths such as /admin, so make that the app too.
+      this.emitFile({ type: 'asset', fileName: '404.html', source: bundle['index.html'].source });
+    } },
+  };
+}
+
 export default defineConfig(({ mode }) => {
+  const demo = mode === 'demo';
   // Full access, including staff sign-in, only when asked for and only when nothing is shared on the network.
   const local = mode === 'thiscomputer' && !process.argv.some(a => a.startsWith('--host'));
   return {
-    plugins: [react(), serviceWorker()],
+    // The demo lives at https://<user>.github.io/<repository>/ and has no service worker.
+    base: demo ? process.env.DEMO_BASE || '/ReshmeTrack/' : '/',
+    define: demo ? { 'import.meta.env.VITE_DEMO': '"1"' } : {},
+    plugins: [react(), ...(demo ? [demoManifest()] : [serviceWorker()])],
     server: { port: 4731, strictPort: true, proxy: { '/api': backend } },
     preview: local
       ? { port: 4731, strictPort: true, host: 'localhost', proxy: { '/api': backend } }

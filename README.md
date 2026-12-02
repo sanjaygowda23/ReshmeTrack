@@ -1,88 +1,94 @@
-# ReshmeTrack | ರೇಷ್ಮೆ ಟ್ರ್ಯಾಕ್
-Bilingual (English/Kannada) cocoon market dashboard for Ramanagara, Siddlaghatta, Kollegal and Kolar. Runnable locally; not a certified production deployment.
+# ReshmeTrack · ರೇಷ್ಮೆ ಟ್ರ್ಯಾಕ್
 
-## Run (Windows PowerShell)
-Requires Python 3.11+ and Node 20+. Run from this folder.
+**Cocoon prices for silk farmers in Karnataka, in Kannada first.** ReshmeTrack collects the official auction prices from the Central Silk Board (CSB), keeps an exact day-by-day record of them, and turns them into what a farmer needs before selling: today's price, what a batch would earn, and which market pays more.
 
-After the first setup below, just double-click `Start ReshmeTrack.bat`: it starts what is not running, waits for the CSB check and the backup, and opens the site. Close its two minimized windows to stop.
+**[Live demo →](https://sanjaygowda23.github.io/ReshmeTrack/)** real CSB prices from a recorded snapshot; it does not update.
 
-Terminal 1:
+![Prices, earnings and the silk life cycle](docs/screenshots/prices.png)
+
+## Why
+
+Sericulture farmers around Ramanagara, which calls itself Asia's largest cocoon market, sell to auctions where prices move every day. The official figures exist, but on government pages in English, with no history, no comparison and nothing that answers "what will I get for 60 kg?". ReshmeTrack is built for a farmer on a cheap Android phone, reading Kannada.
+
+## What it does
+
+| For farmers | For market staff | Under the hood |
+|---|---|---|
+| Latest price for bivoltine and cross breed, with the change since the last auction | Sign in with super admin, admin and staff roles | Collects both CSB pages every two hours, and cross-checks them |
+| Earnings: weight × price, minus fees, from lowest to highest bid | Per-person access switches, enforced by the server | Keeps every figure CSB publishes, word for word, which the database refuses to rewrite |
+| Market comparison, only between auctions of the same day | Add, correct, move and delete prices, with append-only history of who did what | Never shows an old price as today's, online or offline |
+| 7/30/90-day trend | Hide a wrong CSB figure without losing it | Verified database backup after every check |
+| Price alerts, share on WhatsApp | Day-by-day report of what was recorded and what is missing | Installable app that opens without internet |
+
+<p>
+  <img src="docs/screenshots/phone-kannada.png" alt="The app on a phone, in Kannada" width="260">
+  <img src="docs/screenshots/reveal.png" alt="Opening reveal: the logo" width="520">
+</p>
+
+![The silk life cycle in 3D: eggs, silkworm, spinning, cocoon, moth](docs/screenshots/life-cycle.png)
+
+## Decisions worth explaining
+
+**Honest data over a full-looking screen.** CSB sometimes publishes impossible rows (a minimum above the average). The scraper rejects them, records them anyway, and stays quiet only when the other CSB page has the same auction correctly. A market with no price says "No price reported by CSB" instead of showing a placeholder. Prices saved for offline use always show when they were saved.
+
+**Accountability for prices that affect people's income.** Every change by staff is stored with who, when, and the values before and after. Database triggers make the history and the CSB record append-only. Staff can correct anyone's price but delete only their own, because moving or deleting someone else's entry would erase their work.
+
+**Security sized to the risk.** Passwords are hashed with scrypt; five wrong tries lock a user ID for 15 minutes, counted before checking so parallel guesses cannot get round it. Sessions are `HttpOnly`, `Secure`, `SameSite=Strict` cookies, and every change needs a custom header, so another site, even another project on `localhost`, cannot act through a signed-in browser. Super admins are created and recovered only on the computer itself, so a stolen session can never lock the owner out.
+
+**Fast on cheap phones.** The 3D scene and the chart library are downloaded only when they are about to be seen. Phones, reduced-motion settings, data saver and slow networks get still images instead of 3D. The opening reveal is under two seconds, plays once per session, and only on computers.
+
+**Kannada first.** Kannada is the default; English is one tap away. Choices are large buttons rather than dropdowns, and every tap target is at least 44 px.
+
+## Built with
+
+**Backend:** Python, FastAPI, SQLite, APScheduler, BeautifulSoup · **Frontend:** React, Vite, Three.js (3D), Recharts, a hand-written service worker · **Tests:** pytest, 162 tests, including parsers run against real CSB pages
+
+```mermaid
+flowchart LR
+  CSB[CSB price pages] -->|every 2 hours| S[scraper.py]
+  S --> R[(csb_records<br/>exact, append-only)]
+  S --> P[(rates<br/>what farmers see)]
+  Staff[Staff panel] -->|signed in| A[admin_api.py]
+  A --> P
+  A --> H[(history<br/>append-only)]
+  P --> API[FastAPI]
+  API --> App[React app<br/>installable, offline]
+  App --> F[Farmers]
+```
+
+| Folder | What is there |
+|---|---|
+| `backend/` | `scraper.py` and `archive.py` collect and record; `store.py` is the data layer; `auth.py` and `admin_api.py` handle accounts; `tests/` |
+| `frontend/src/` | `App.jsx` and `components/` for farmers; `admin/` for staff; `lifecycle.js` and `cocoonScene.js` for the 3D; `sw.js` for offline |
+| `docs/OPERATIONS.md` | Running, accounts, data rules, backups and the API in detail |
+
+## Run it
+
+Needs Python 3.11+ and Node 20+.
+
 ```powershell
 cd backend
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env   # skip if .env exists
-.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m uvicorn main:app --port 8000
 ```
-Terminal 2:
 ```powershell
 cd frontend
 npm ci
-npm run dev
+npm run dev        # http://localhost:4731
 ```
-Open http://localhost:4731. API docs: http://127.0.0.1:8000/docs.
 
-## Staff accounts
-Staff sign in at http://localhost:4731/admin. Create the first super admin on this computer:
-```powershell
-cd backend
-.\.venv\Scripts\python.exe manage.py create-super-admin
-```
-`reset-password`, `disable` and `list` work the same way.
+On Windows, after the first setup, `Start ReshmeTrack.bat` does all of this, waits for the first CSB check and opens the site. `Open on phone.bat` shares it with phones on the same Wi-Fi. Staff accounts start with `python manage.py create-super-admin`. Details are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-| | Super admin | Admin | Staff |
-|---|---|---|---|
-| Add prices, edit any price | Yes | Yes | Yes |
-| Delete or move any entry | Yes | Yes | Own only |
-| Add, reset, disable, sign out staff | Yes | Yes | No |
-| Create, edit, delete admins; set anyone's role and access | Yes | No | No |
-| Hide CSB figures, delete farmers' alerts, account history | Yes | No | No |
+The demo is built with `npm run build:demo` after exporting a snapshot with `python export_demo.py ../frontend/public/demo.json`. It contains CSB prices only: no accounts, staff entries or alerts.
 
-The super admin can switch each person's access on or off; the server enforces it on every request. Super admins are managed only on this computer. Deleted user IDs are never reused. Passwords are hashed with scrypt; five wrong tries lock a user ID for 15 minutes; sessions end after 30 idle minutes or 12 hours. Price and account history is append-only: the database refuses edits and deletions.
+## Status and limits
 
-The session cookie is always `Secure`: sign-in works on http://localhost and over HTTPS, nowhere else. When hosting, serve `index.html` for `/admin`, and send `X-Frame-Options: DENY`.
+A personal project, run on one computer. It records prices only while that computer is on, and CSB shows only its latest auctions, so a missed day cannot be recovered later. The Kannada wording has not yet been reviewed by farmers, and it has not been tested on a range of real phones. The staff sign-in has not had an independent security review.
 
-### Try it on a phone
-Double-click `Open on phone.bat` and follow what it shows: the phone must be on the same Wi-Fi, and the computer on. Close its window to stop sharing.
+**Next:** a farmer's own sales notebook (weight, deductions, money received), built from real auction slips.
 
-With the backend running, run `npm run phone` in `frontend`, then open `http://<this computer's Wi-Fi address>:4732` on a phone on the same Wi-Fi (`ipconfig` shows the address). Anyone on that Wi-Fi can open it, so use a network you trust and stop it with Ctrl+C afterwards. Staff actions are blocked there.
+## Data source
 
-### The app
-The built site is an installable app (PWA): it opens without internet, showing the last prices with the time they were saved. `Start ReshmeTrack.bat` serves it; `npm run dev` is for development and has no offline support. Installing needs `http://localhost` or HTTPS. Staff pages, sign-in and alerts are never cached. `src/sw.js` is the service worker; the build fills in its version and file list.
-
-## Tests
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest
-```
-Parser tests use tables saved from the real CSB pages on 2026-12-01.
-
-## Data
-- **Sources:** the CSB [Karnataka bulletin](https://csb.gov.in/statistics/silk-bulletin/reeling-cocoons-prices) (Rs/kg) and [silk prices](https://csb.gov.in/Statistics/silk-prices) page, read at startup and every two hours from 8:30 to 22:30 IST. Both show only their current figures, so history accumulates while the app runs; a check missed during sleep runs on waking.
-- **Units:** the silk prices page does not state units. Prices are read as Rs/kg, consistent with the bulletin. Quantity is not imported unless `CSB_QUANTITY_IS_MT=true`.
-- **Precedence** for the same auction: manual, then CSB. If both CSB pages report the same auction, the silk prices page wins.
-- **Demo data:** rolling 30 days of synthetic prices, only for series with no real data. Never mixed with real data, and never triggers alerts.
-- **Alerts:** match auctions newer than those known when the alert was created and at most 7 days old. CSB and manual entries both count. Correcting a price can undo a match. Alerts expire after 90 days. No SMS or email. Tokens are kept in the browser.
-- **Change** compares the previous available auction of the same data class.
-
-- **Exact record:** `csb_records` keeps every row CSB publishes as printed, for all products and markets, including rows the app rejects; corrections are added beside the original. `csb_pages` keeps the whole page (gzip) whenever a figure changes. The database refuses edits and deletions in both.
-- **Backups:** after every check, `backups/daily/` beside the database gets a verified copy for the day (30 days, then one a month for two years). It holds password hashes: keep copies private. To restore, stop the backend and replace `reshme.db` with a copy, removing any `reshme.db-wal` and `reshme.db-shm`.
-
-## API
-- GET /api/v1/rates/latest?market=Ramanagara
-- GET /api/v1/rates/history?days=30&variety=BV&market=Ramanagara
-- GET /api/v1/status
-- /api/v1/admin/... (signed-in staff only; see `admin_api.py`)
-- POST /api/v1/alerts (10 per hour per IP)
-- GET /api/v1/alerts/{id} (X-Alert-Token)
-
-## Before public deployment
-Confirm CSB reuse permission and quantity units. Use a same-origin HTTPS reverse proxy with rate limiting: the built-in limit is per process and sees the proxy's IP unless uvicorn's proxy headers are configured. Run a single worker, since the scheduler is in-process. Add backups, monitoring, Have Kannada speakers review the copy, and test on low-end Android.
-
-## Frontend notes
-Kannada is the default language. Demo rows are never shown to farmers; a series with no real data says so. The 3D life cycle (`cocoonScene.js`, `lifecycle.js`) loads only when about to be seen, and falls back to `src/assets/stage-*.webp` for reduced motion, data saver, slow networks, low memory or no WebGL. `scripts/bake-*.js` regenerate its textures. After changing the scene, re-render the stills with `mountLifecycle(canvas, { still: true })` and `setPhase(0..4)`.
-
-Opening reveal (`reveal.js`, gated in `index.html`): computers only (phones and tablets are a later feature), 2 seconds, once per browser session, skipped by any tap, key or scroll, and off for reduced motion, data saver, slow networks and deep links. To see it again, close the tab or run `sessionStorage.clear()` and reload.
-
-Brand: `ReshmeTrack-logo-kit/` is the source. After changing it, run `node scripts/import-logo.mjs` in `frontend/`, which regenerates `src/logo.js`. App icons in `public/` come from `scripts/bake-icons.js`, because the kit's PNG icons have a white cocoon instead of gold.
+Prices come from the Central Silk Board, Government of India ([Karnataka bulletin](https://csb.gov.in/statistics/silk-bulletin/reeling-cocoons-prices), [silk prices](https://csb.gov.in/Statistics/silk-prices)). ReshmeTrack is independent and not affiliated with CSB or the Government of Karnataka. Always confirm prices with the market before selling.

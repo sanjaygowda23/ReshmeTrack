@@ -124,3 +124,4 @@ html { scroll-padding-bottom: 76px; }
 .daytable { overflow-x: auto; } .daytable table { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; } .daytable th, .daytable td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: top; } .daytable thead th { color: var(--soft); } .daytable td span { display: block; } .daytable .none { color: #6a7a6e; }
 .offline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .offline span { flex: 1 1 200px; } .offline svg { flex: none; } .prices .offline button { background: #fff; color: var(--ink); border-color: #b9974a; }
 .install { margin: 14px auto 0; display: flex; background: var(--green); border-color: var(--green); color: #fff; } .install:hover { background: #17492e; } .installed { margin-top: 12px; font-weight: 600; }
+.prices [role=note] { margin: 0 0 10px; padding: 6px 12px; font-size: .85rem; }
