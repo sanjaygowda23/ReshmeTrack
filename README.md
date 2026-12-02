@@ -43,6 +43,8 @@ The super admin can switch each person's access on or off; the server enforces i
 The session cookie is always `Secure`: sign-in works on http://localhost and over HTTPS, nowhere else. When hosting, serve `index.html` for `/admin`, and send `X-Frame-Options: DENY`.
 
 ### Try it on a phone
+Double-click `Open on phone.bat` and follow what it shows: the phone must be on the same Wi-Fi, and the computer on. Close its window to stop sharing.
+
 With the backend running, run `npm run phone` in `frontend`, then open `http://<this computer's Wi-Fi address>:4732` on a phone on the same Wi-Fi (`ipconfig` shows the address). Anyone on that Wi-Fi can open it, so use a network you trust and stop it with Ctrl+C afterwards. Staff actions are blocked there.
 
 ### The app
